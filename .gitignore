@@ -7,3 +7,5 @@ __pycache__/
 test_logs/
 logs/
 .ipynb_checkpoints/
+.idea/
+.vscode/
