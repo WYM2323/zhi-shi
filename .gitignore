@@ -1,0 +1,9 @@
+vendor/
+data/
+saved/
+__pycache__/
+*.pth
+*.pyc
+test_logs/
+logs/
+.ipynb_checkpoints/
