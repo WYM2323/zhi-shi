@@ -338,6 +338,7 @@ python test.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt
 - `ImportError: cannot import name 'imsave' from 'scipy.misc'`：执行 `pip install "scipy<1.14"` 后重跑。
 - `ModuleNotFoundError: pytorch_wavelets`：执行 `conda install -c conda-forge pytorch_wavelets` 后重跑。
 - CUDA OOM：`test.py` 没有 batch 参数调整入口时，用 `--b 1`（argparse 已有 `--b`）。
+- 运行一半无报错闪退：根因是 `utils/utils_data222.py` 的 `num_workers=32`——Windows 下每个 DataLoader worker 会重新执行 `test.py` 模块级代码并重新加载 3.24GB checkpoint，内存耗尽被系统杀死。本地已改为 `num_workers=0`（推理单进程即可）。
 - `FileNotFoundError: .../rgb-d.png`：深度图没生成到对应场景目录，回到 Step 2 检查 `--data-root` 和场景 ID。
 - 其他报错：把完整 traceback 记入 `notes/01-run-log.md` 的"踩坑"一节，先尝试按提示修依赖版本，再考虑联系作者（README 邮箱 yudongjian4@163.com）。
 
