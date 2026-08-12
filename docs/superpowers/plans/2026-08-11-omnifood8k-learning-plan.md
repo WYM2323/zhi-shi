@@ -154,7 +154,7 @@ gdown --folder "https://drive.google.com/drive/folders/1i-AExbFDi4cLy_OPYUmGm_q5
 
 ```powershell
 mkdir -Force vendor/weights/omnifood8k
-huggingface-cli download dongjianjjjj/OmniFood8k --local-dir vendor/weights/omnifood8k
+hf download dongjianjjjj/OmniFood8k --local-dir vendor/weights/omnifood8k
 ```
 
 失败 fallback：`$env:HF_ENDPOINT = "https://hf-mirror.com"` 后重跑；仍失败则浏览器手动下载。
@@ -168,10 +168,18 @@ mkdir -Force data/omnifood8k
 gdown "1tUIa1jXMLxRGLyex_jVkmqmHneIMU0wG" -O data/omnifood8k/omnifood8k.zip
 ```
 
-下载后先查看压缩包体积与内容清单（`gdown` 输出或解压后 `Get-ChildItem`）。若超过 10GB 或解压时间过长，只保留测试集需要的目录：每个场景目录下必须有 `camera_4.jpg`（RGB）和 `rgb-d.png`（预生成深度图），以及划分用的 txt 列表文件。解压：
+下载后先查看压缩包体积与内容清单。经核实（2026-08-12），该 zip 内容为：
+
+- `0-OminiFood8k/8036/<场景ID>/camera_0.jpg ~ camera_5.jpg`：六视角 RGB 图（约 4.9 万张，含 8041 个场景目录）
+- `0-OminiFood8k/train_new333.txt`（5668 行）与 `test_new333.txt`（2368 行）：训练/测试划分，格式为 `场景ID 质量 热量 蛋白质 脂肪 碳水`
+- `0-OminiFood8k/Recipe/Recipe-CN.txt`、`Recipe-EN.txt`、`ReadMe.txt`、`8k-result.xlsx`、`ingred-nutrition.xlsx`
+
+**注意：zip 里没有 `rgb-d.png` 深度图，也没有烹饪视频。** 深度图必须用 Depth-Anything-V2 生成（见 Task 3 Step 2 的批量脚本），视频不影响营养估计任务。解压（2.73GB，约需几分钟）：
 
 ```powershell
-cd data/omnifood8k; Expand-Archive omnifood8k.zip -DestinationPath .; cd ../..
+cd data/omnifood8k
+tar -xf omnifood8k.zip
+cd ../..
 ```
 
 - [ ] **Step 4: 验证资源齐全**
@@ -201,12 +209,113 @@ git commit -m "docs: record asset download status"
 
 **Files:**
 - Create: `notes/01-run-log.md`
+- Create: `experiments/gen_depth_batch.py`
 
 **Interfaces:**
 - Consumes: `vendor/weights/omnifood8k/` 中官方权重（Task 2）；`data/omnifood8k/` 测试数据（Task 2）。
-- Produces: `notes/01-run-log.md`（含实测 MAE），Task 13 的复现报告复用其中的数字。
+- Consumes: `vendor/Depth-Anything-V2` 与 `vendor/weights/depth_anything/`（本任务先完成深度模型准备，Task 8 再深入理解）。
+- Produces: 每个测试场景目录下的 `rgb-d.png`；`notes/01-run-log.md`（含实测 MAE），Task 13 的复现报告复用其中的数字。
 
-- [ ] **Step 1: 读 test.py 的参数定义**
+- [ ] **Step 1: 解压数据集并核对结构**
+
+```powershell
+cd data/omnifood8k
+tar -xf omnifood8k.zip
+cd ../..
+Test-Path data/omnifood8k/0-OminiFood8k/8036/1/camera_4.jpg
+Test-Path data/omnifood8k/0-OminiFood8k/test_new333.txt
+```
+
+Expected: 两个 `Test-Path` 均为 `True`。注意 zip 内顶层目录名是 `0-OminiFood8k`（作者笔误，保持原名，不要改名）。顺带读一下 `data/omnifood8k/0-OminiFood8k/ReadMe.txt` 了解官方说明。
+
+- [ ] **Step 2: 准备深度模型并批量生成测试集深度图**
+
+克隆 Depth-Anything-V2 并下载 vitl 权重（若 Task 8 已完成可跳过）：
+
+```powershell
+conda activate omnifood8k
+git clone https://github.com/DepthAnything/Depth-Anything-V2.git vendor/Depth-Anything-V2
+mkdir -Force vendor/weights/depth_anything
+set HF_ENDPOINT=https://hf-mirror.com
+hf download depth-anything/Depth-Anything-V2-Large depth_anything_v2_vitl.pth --local-dir vendor/weights/depth_anything
+```
+
+创建 `experiments/gen_depth_batch.py`：
+
+```python
+"""为 nutrition8K 的 train/test 场景批量生成 rgb-d.png（Depth-Anything-V2）。
+用法: python experiments/gen_depth_batch.py --split test --data-root data/omnifood8k/0-OminiFood8k
+"""
+import argparse
+import os
+import sys
+
+import cv2
+import numpy as np
+import torch
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", choices=["train", "test"], default="test")
+    ap.add_argument("--data-root", default="data/omnifood8k/0-OminiFood8k")
+    ap.add_argument("--depth-ckpt", default="vendor/weights/depth_anything/depth_anything_v2_vitl.pth")
+    ap.add_argument("--encoder", default="vitl")
+    ap.add_argument("--input-size", type=int, default=518)
+    ap.add_argument("--limit", type=int, default=0, help="0=处理全部")
+    args = ap.parse_args()
+
+    sys.path.insert(0, "vendor/Depth-Anything-V2")
+    from depth_anything_v2.dpt import DepthAnythingV2
+
+    configs = {
+        "vits": {"encoder": "vits", "features": 64, "out_channels": [48, 96, 192, 384]},
+        "vitb": {"encoder": "vitb", "features": 128, "out_channels": [96, 192, 384, 768]},
+        "vitl": {"encoder": "vitl", "features": 256, "out_channels": [256, 512, 1024, 1024]},
+        "vitg": {"encoder": "vitg", "features": 384, "out_channels": [1536, 1536, 1536, 1536]},
+    }
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    model = DepthAnythingV2(**configs[args.encoder]).to(device).eval()
+    model.load_state_dict(torch.load(args.depth_ckpt, map_location="cpu"))
+
+    split_file = os.path.join(args.data_root, f"{args.split}_new333.txt")
+    with open(split_file, "r", encoding="utf-8", errors="replace") as f:
+        ids = [ln.split()[0] for ln in f if ln.strip()]
+
+    done = 0
+    for i, sid in enumerate(ids):
+        if args.limit and i >= args.limit:
+            break
+        scene = os.path.join(args.data_root, "8036", sid)
+        rgb = os.path.join(scene, "camera_4.jpg")
+        out = os.path.join(scene, "rgb-d.png")
+        if os.path.exists(out):
+            continue
+        raw = model.infer_image(cv2.imread(rgb), input_size=args.input_size)
+        raw = (raw - raw.min()) / (raw.max() - raw.min() + 1e-8)
+        gray = (raw * 255).astype(np.uint8)
+        cv2.imwrite(out, cv2.applyColorMap(gray, cv2.COLORMAP_INFERNO))
+        done += 1
+        if done % 100 == 0:
+            print(f"generated {done}/{min(len(ids), args.limit) if args.limit else len(ids)}")
+
+    print(f"done, generated {done} depth maps")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+先跑 50 张验证流程（第 1 周只要求跑通），完整测试集评估放到 Task 13：
+
+```powershell
+python experiments/gen_depth_batch.py --split test --limit 50
+Test-Path data/omnifood8k/0-OminiFood8k/8036/80/rgb-d.png
+```
+
+Expected: 最后一个 `Test-Path` 为 `True`（80 在测试列表内，可换任一测试场景 ID）。50 张在 RTX 5070 Ti 上约需 1–2 分钟；完整 2368 张约 30–60 分钟。
+
+- [ ] **Step 3: 读 test.py 的参数定义**
 
 ```powershell
 conda activate omnifood8k
@@ -216,35 +325,36 @@ Get-Content test.py | Select-Object -Skip 29 -First 15
 
 Expected: 看到 `--dataset` 的可选值为 `nutrition_rgbd / nutrition_rgb_pre_d / nutrition8K / 11w`，`--ckpt` 必填，`--log` 默认 `./test_logs`。本任务用 `nutrition8K`。
 
-- [ ] **Step 2: 运行官方测试**
+- [ ] **Step 4: 运行官方测试**
 
 ```powershell
-python test.py --dataset nutrition8K --ckpt ../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../data/omnifood8k --log ./test_logs
+python test.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../../data/omnifood8k/0-OminiFood8k --log ./test_logs
 ```
 
-若 `--ckpt` 文件名不是 `ckpt_best.pth`，以 `Get-ChildItem ../vendor/weights/omnifood8k` 看到的实际文件名为准。若 `--data_root` 结构不符，读 `utils/utils_data222.py` 中 `nutrition8K` 分支的 txt 路径拼接方式，调整 `--data_root` 指向 txt 列表所在目录。
+说明：官方 `utils/utils_data222.py` 的 `nutrition8K` 分支原本把 `base_path` 硬编码成了作者机器的 Linux 路径（`/home/image1325_user/...`），`--data_root` 参数没有生效。我们已把该文件改为 `base_path = args.data_root` 且图片目录用 `8036`（本地修改已在 vendor 仓库内完成，不提交上游）。因此 `--data_root` 指向解压后的 `0-OminiFood8k` 目录。若 `--ckpt` 文件名不是 `ckpt_best.pth`，以 `Get-ChildItem ../../vendor/weights/omnifood8k` 看到的实际文件名为准。
 
-- [ ] **Step 3: 排查常见报错**
+- [ ] **Step 5: 排查常见报错**
 
 - `ImportError: cannot import name 'imsave' from 'scipy.misc'`：执行 `pip install "scipy<1.14"` 后重跑。
 - `ModuleNotFoundError: pytorch_wavelets`：执行 `conda install -c conda-forge pytorch_wavelets` 后重跑。
 - CUDA OOM：`test.py` 没有 batch 参数调整入口时，用 `--b 1`（argparse 已有 `--b`）。
+- `FileNotFoundError: .../rgb-d.png`：深度图没生成到对应场景目录，回到 Step 2 检查 `--data-root` 和场景 ID。
 - 其他报错：把完整 traceback 记入 `notes/01-run-log.md` 的"踩坑"一节，先尝试按提示修依赖版本，再考虑联系作者（README 邮箱 yudongjian4@163.com）。
 
-- [ ] **Step 4: 记录结果并对照论文**
+- [ ] **Step 6: 记录结果并对照论文**
 
 `test_log.txt` 中应包含各指标的 MAE（calories/mass/fat/carb/protein）。把结果抄进 `notes/01-run-log.md`，并和论文主表对比：热量 MAE 论文值 165.8，你的结果应在同一量级（150–200 都算跑通）。
 
-- [ ] **Step 5: 写 notes/01-run-log.md**
+- [ ] **Step 7: 写 notes/01-run-log.md**
 
 内容：复现命令、输出日志（可截取关键行）、与论文数字的对比表、踩坑记录、以及"为什么这个数字代表模型水平"的一句话解释。
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 8: Commit**
 
 ```powershell
 cd ../..
-git add notes/01-run-log.md
-git commit -m "docs: record official checkpoint evaluation run"
+git add notes/01-run-log.md experiments/gen_depth_batch.py
+git commit -m "feat: depth generation script and official checkpoint evaluation run"
 ```
 
 ---
@@ -454,7 +564,7 @@ conda activate omnifood8k
 git clone https://github.com/DepthAnything/Depth-Anything-V2.git vendor/Depth-Anything-V2
 mkdir -Force vendor/weights/depth_anything
 $env:HF_ENDPOINT = "https://hf-mirror.com"
-huggingface-cli download depth-anything/Depth-Anything-V2-Large depth_anything_v2_vitl.pth --local-dir vendor/weights/depth_anything
+hf download depth-anything/Depth-Anything-V2-Large depth_anything_v2_vitl.pth --local-dir vendor/weights/depth_anything
 ```
 
 - [ ] **Step 2: 用官方 run.py 对一张食物图生成深度**
@@ -794,7 +904,7 @@ git commit -m "docs: code notes - prediction head and training pipeline"
 ```powershell
 conda activate omnifood8k
 cd vendor/OmniFood8K-food
-python test.py --dataset nutrition8K --ckpt ../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../data/omnifood8k --log ./test_logs_full
+python test.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../../data/omnifood8k/0-OminiFood8k --log ./test_logs_full
 ```
 
 Expected: `test_logs_full/test_log.txt` 有完整 MAE。
@@ -802,7 +912,7 @@ Expected: `test_logs_full/test_log.txt` 有完整 MAE。
 - [ ] **Step 2: 跑一次训练冒烟**
 
 ```powershell
-python train_nutrition.py --dataset nutrition8K --b 2 --epoch 1 --log ../experiments/outputs/logs_smoke --data_root ../data/omnifood8k
+python train_nutrition.py --dataset nutrition8K --b 2 --epoch 1 --log ../experiments/outputs/logs_smoke --data_root ../../data/omnifood8k/0-OminiFood8k
 ```
 
 Expected: 训练循环跑完 1 个 epoch（不要求收敛），`../experiments/outputs/logs_smoke` 下有日志与 ckpt 文件。若数据量太大，在 `--data_root` 下准备一个只含几十行样本的 txt 子集用于冒烟，并在报告里说明。
@@ -849,7 +959,7 @@ git commit -m "docs: reproduction report"
 ```powershell
 conda activate omnifood8k
 cd vendor/OmniFood8K-food
-python ../experiments/eval_no_adapter.py --dataset nutrition8K --ckpt ../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../data/omnifood8k --log ./test_logs_no_adapter
+python ../experiments/eval_no_adapter.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt_best.pth --data_root ../../data/omnifood8k/0-OminiFood8k --log ./test_logs_no_adapter
 ```
 
 Expected: 无 SSRA 的 MAE 高于完整模型（方向应与论文消融一致：178.2 > 165.8；量级不必完全相同）。
