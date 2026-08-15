@@ -344,7 +344,7 @@ python test.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt
 
 - [ ] **Step 6: 记录结果并对照论文**
 
-`test_log.txt` 中应包含各指标的 MAE（calories/mass/fat/carb/protein）。把结果抄进 `notes/01-run-log.md`，并和论文主表对比：热量 MAE 论文值 165.8，你的结果应在同一量级（150–200 都算跑通）。
+`test_log.txt` 中应包含各指标的 MAE 和 PMAE。注意：**论文主表（Table 3/4）的指标是 PMAE（%），不是 MAE（kcal）**。论文 Ours 的 Calories PMAE = 8.8%（预训练版 Table 6 为 8.0%）。把结果抄进 `notes/01-run-log.md`，你的 Calories PMAE 落在 7–13% 即算同量级跑通（实测 9.98%）。
 
 - [ ] **Step 7: 写 notes/01-run-log.md**
 
@@ -451,20 +451,56 @@ git commit -m "docs: paper notes part 2 - method"
 **Files:**
 - Modify: `notes/02-paper-notes.md`（追加实验一节）
 
-- [ ] **Step 1: 抄录主实验表并逐行分析**
+**重要更正：论文主指标是 PMAE（%），不是 MAE（kcal）。** 二手解读（papernotes.org）里的 165.8 / 178.2 / 175.6 / 171.3 / 182.5 等数字经与论文原文核对**不存在**，不要引用。
 
-在笔记中重建主实验表（Im2Calories / Nutrition5K / RoDE / FBFPN / 本文），每行写一句解读：本文与各基线相比好在哪、为什么。
+- [ ] **Step 1: 抄录 Table 3（OmniFood8K 主表，PMAE%）并逐行分析**
 
-- [ ] **Step 2: 抄录消融表并写结论**
+```text
+Table 3: PMAE (%) on OmniFood8K（RGB 输入）
+Method            Calories  Mass  Fat  Carb  Protein  Mean
+ResNet-50         10.2      5.1   11.0 11.1  14.8     10.4
+Swin-Transformer  27.7      15.1  29.6 42.6  41.0     31.2
+ConvNeXt          10.1      5.6   10.8  9.5   13.3      9.8
+Ours               8.8      4.5    9.5  8.0   12.6      8.6
+```
 
-消融表（完整模型 165.8 / 无 SSRA 178.2 / 无 FAFM 175.6 / 无 MPH 171.3 / 无深度分支 182.5）。写一段分析：哪个模块贡献最大？为什么？"仅 RGB 优于真实 RGB-D 的 FBFPN"说明了什么？
+每行一句解读：Ours 全面优于单主干基线；Swin-Transformer 单独作主干反而最差（Mean 31.2），说明双主干 + 频域融合的必要性。
 
-- [ ] **Step 3: 自测**
+- [ ] **Step 2: 抄录 Table 5（消融，增量式，Nutrition5k PMAE%）并写结论**
 
-1. 去掉 SSRA 后误差涨了多少？为什么它最重要？
-2. 无深度分支时性能最差，这是否与"只用 RGB"矛盾？如何解释（训练时用了深度作为辅助信号）？
+```text
+Table 5: Ablation on Nutrition5k（✓=已加入该模块）
+Baseline  FAFM  SSRA  MPH | Calories  Mass  Fat  Carb  Protein  Mean
+✓                          | 14.8     11.3  23.6 20.1  19.7     17.9
+✓    ✓                     | 14.4     10.2  21.7 19.7  19.2     17.0
+✓    ✓    ✓                | 14.2     10.4  21.9 19.2  18.6     16.8
+✓    ✓    ✓    ✓           | 14.1     10.2  21.0 18.9  18.4     16.5
+```
 
-- [ ] **Step 4: Commit**
+写一段分析：这是"逐个添加模块"的**增量消融**（不是"去掉某模块"）。Mean PMAE 17.9 → 17.0 → 16.8 → 16.5，**FAFM 的单步收益最大（-0.9）**；SSRA 对 Calories/Carb/Protein 有帮助，对 Mass/Fat 略有波动；MPH 继续小幅改善。注意：二手解读说"SSRA 贡献最大"与论文实际不符。
+
+- [ ] **Step 3: 抄录 Table 6（合成数据预训练效果）并分析**
+
+```text
+Table 6: Pretrain on NutritionSynth-115K + finetune on OmniFood8K（PMAE%）
+Method              Calories  Mass  Fat  Carb  Protein  Mean
+Ours                8.8       4.5   9.5  8.0   12.6     8.6
++ Pre-trained       8.0       4.5   9.0  7.4   10.0     7.8
+```
+
+结论：合成数据预训练在 Calories（-0.8）和 Protein（-2.6）上收益最明显，Mean 从 8.6 → 7.8——这就是 NutritionSynth-115K 的生态位（预训练补给站）。
+
+- [ ] **Step 4: 对照自己的复现结果**
+
+把我们实测的 Calories PMAE 9.98%（`notes/01-run-log.md`）与论文预训练版 8.0% 对比，写一句差异可能原因（深度图生成/预处理与官方不完全一致等）。
+
+- [ ] **Step 5: 自测**
+
+1. 论文报告的是 MAE 还是 PMAE？为什么 PMAE 更适合跨数据集比较？（提示：PMAE 消除了数据集数值范围差异）
+2. 增量消融里哪个模块的单步收益最大？（答案：FAFM）
+3. Table 4 里"仅 RGB 的 Ours 优于需要真实 RGB-D 的 FBFPN"说明了什么？（单张 RGB + 预训练深度辅助信号即可接近/超过依赖深度传感器的方法）
+
+- [ ] **Step 6: Commit**
 
 ```powershell
 git add notes/02-paper-notes.md
