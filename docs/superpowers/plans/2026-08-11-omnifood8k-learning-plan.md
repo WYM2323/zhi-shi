@@ -614,16 +614,21 @@ hf download depth-anything/Depth-Anything-V2-Large depth_anything_v2_vitl.pth --
 
 - [ ] **Step 2: 用官方 run.py 对一张食物图生成深度**
 
+`vendor/Depth-Anything-V2` 已通过 conda 环境 site-packages 里的 `depth_anything.pth`（GBK 编码）全局生效，**无需再设置 PYTHONPATH**，任何目录下都可直接 import。在项目根目录运行：
+
+```powershell
+conda activate omnifood8k
+python vendor/OmniFood8K-food/run.py --img-path data/omnifood8k/0-OminiFood8k/8036/80/camera_4.jpg --outdir experiments/outputs/depth --encoder vitl --pred-only
+```
+
+或从 `vendor/OmniFood8K-food` 目录运行（相对路径版本）：
+
 ```powershell
 cd vendor/OmniFood8K-food
-python run.py --img-path ../../data/omnifood8k/<某张camera_4.jpg的路径> --outdir ../../experiments/outputs/depth --encoder vitl --pred-only
+python run.py --img-path ../../data/omnifood8k/0-OminiFood8k/8036/80/camera_4.jpg --outdir ../../experiments/outputs/depth --encoder vitl --pred-only
 ```
 
-找不到具体路径时先执行 `Get-ChildItem ../../data/omnifood8k -Recurse -Filter camera_4.jpg | Select-Object -First 1 FullName` 拿路径。`run.py` 依赖 `depth_anything_v2` 包，需要把 `vendor/Depth-Anything-V2` 加入 `PYTHONPATH`：
-
-```powershell
-$env:PYTHONPATH = "../../vendor/Depth-Anything-V2"
-```
+注意：官方 `run.py` 有两处本地修复——权重路径原为作者机器硬编码 Linux 路径，已改为相对脚本定位 `vendor/weights/depth_anything/`；`--input-size` 默认值原为列表 `[640,480]`（Depth-Anything-V2 接口要整数），已改为 `518`。若 `git pull` 官方仓库更新，这些本地修改可能冲突，需重新应用。
 
 - [ ] **Step 3: 对比生成深度与数据集自带 rgb-d.png**
 

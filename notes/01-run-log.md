@@ -45,3 +45,8 @@ python test.py --dataset nutrition8K --ckpt ../../vendor/weights/omnifood8k/ckpt
 - `utils_data222.py` 的 `nutrition8K` 分支 `base_path` 原本硬编码作者机器 Linux 路径，
   已改为 `args.data_root`，图片目录改为 `8036`。
 - 数据集 zip 不含 `rgb-d.png` 深度图，需先用 `experiments/gen_depth_batch.py` 生成。
+- `run.py` 的权重路径原本硬编码作者机器 Linux 路径，已改为相对脚本定位
+  `vendor/weights/depth_anything/`。
+- `run.py` 的 `--input-size` 默认值原为列表 `[640,480]`（Depth-Anything-V2 接口要整数），已改为 `518`。
+- 在 conda 环境 site-packages 放置 `depth_anything.pth`（**GBK 编码**，Python 3.10 的 site 模块用系统编码读取，
+  UTF-8 中文路径会被乱码）指向 `vendor/Depth-Anything-V2`，全局 import 生效，无需 PYTHONPATH。
