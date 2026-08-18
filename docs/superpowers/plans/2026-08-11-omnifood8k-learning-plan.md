@@ -4,7 +4,7 @@
 
 **Goal:** 在 8 周内（每周 10–15 小时）完成 OmniFood8K 论文的"读懂 → 复现 → 小 demo"全流程学习。
 
-**Architecture:** 学习路径分 6 个阶段 16 个任务：环境跑通 → 论文精读 → 知识补齐（频域/深度估计）→ 按论文三大模块（SSRA/FAFM/MPH）代码精读与小实验 → 官方权重评估与训练冒烟 → Gradio demo 与汇报。官方代码克隆到 `vendor/OmniFood8K-food` 只读使用，我们的笔记/实验/报告全部放在工作区自己的目录，保证官方仓库可随时 `git pull` 更新。
+**Architecture:** 学习路径分 6 个阶段 16 个任务：环境跑通 → 论文精读 → 知识补齐（频域/深度估计）→ 按论文三大模块（SSRA/FAFM/MPH）代码框架导读 → 官方权重评估与训练冒烟 → Gradio demo 与汇报。官方代码克隆到 `vendor/OmniFood8K-food` 只读使用，我们的笔记/实验/报告全部放在工作区自己的目录，保证官方仓库可随时 `git pull` 更新。
 
 **Tech Stack:** Python 3.10、PyTorch 2.x、torchvision、transformers（Swin）、timm、pytorch_wavelets（DTCWT）、open3d、tensorboardX、Gradio、pytest。
 
@@ -407,7 +407,7 @@ git commit -m "docs: paper notes part 1 - background and dataset"
 - Modify: `notes/02-paper-notes.md`（追加方法一节）
 
 **Interfaces:**
-- Produces: 三个模块的口头解释，Task 9–11 的代码精读以本节笔记为"预期"。
+- Produces: 三个模块的口头解释，Task 9–11 的框架导读以本节笔记为"预期"。
 
 - [ ] **Step 1: 精读 Method 一节，逐个公式推导**
 
@@ -648,41 +648,44 @@ git commit -m "docs: depth estimation experiment notes"
 
 ---
 
-## Task 9: 代码精读 I —— 数据流与主干（第 3–4 周）
+## Task 9: 代码框架导读 I —— 项目总览与数据流（第 4 周）
+
+**目标调整：本阶段（Task 9–12）不再逐行精读代码，改为"框架导读"——看懂每个文件是干什么的、数据怎么流动、三个模块的输入输出即可，不追求读懂每一行实现。**
 
 **Files:**
 - Create: `notes/05-code-notes.md`
 
 **Interfaces:**
 - Consumes: Task 5 笔记中"模块→代码文件"映射。
-- Produces: 数据流图（mermaid），Task 10–12 在同一文件追加各模块笔记。
+- Produces: 项目文件职责表 + 数据流图（mermaid），Task 10–12 在同一文件追加内容。
 
-- [ ] **Step 1: 读数据集类**
+- [ ] **Step 1: 建立"文件职责表"**
 
-```powershell
-cd vendor/OmniFood8K-food
-Get-Content mydataset.py | Select-Object -Skip 304 -First 100
+在 PyCharm 里打开 `vendor/OmniFood8K-food` 工程，对照左侧文件列表，在 `notes/05-code-notes.md` 写一张表（不用读代码，看文件名就能填）：
+
+| 文件/目录 | 一句话职责 |
+|---|---|
+| `train_nutrition.py` | 训练入口：加载数据、建模型、训练循环、保存权重 |
+| `test.py` | 评估入口：加载权重、跑测试集、打印 MAE/PMAE |
+| `mydataset.py` | 数据集类（Nutrition8k 等）：读图、读标签、预处理 |
+| `run.py` | 用 Depth-Anything-V2 从 RGB 生成深度图 |
+| `model/` | 主干网络：Swin、ConvNeXt、融合网络 FusionNet_3Branch_UNet_FFT |
+| `modules/` | 三大核心模块：adapter（SSRA）、fusion（FAFM/MPH） |
+| `utils/` | 工具：数据加载器、损失、日志 |
+
+- [ ] **Step 2: 读测试入口的前向链（只看一个函数）**
+
+打开 `test.py`，用 PyCharm 的 Structure 视图（Alt+7）找到 `forward_once`（第 108–127 行），只读这一个函数。它的四行就是整个模型的骨架：
+
+```text
+output_rgb = net(inputs)            # RGB → SwinTransformer，得到特征 r0..r4
+inputs_rgbd = adapter(inputs_rgbd)  # 深度图 → DepthAdapterV4（SSRA）校正
+output_hha = net2(inputs_rgbd)      # 校正后深度 → ConvNeXt，得到特征 d1..d4
+outputs_feature = net_cat([r1..r4], [d1..d4])  # 双分支 → 融合网络（FAFM）
+outputs[0..4] = pre_netN(o1,o2,o3,o4)  # 融合特征 → 5 个预测头 → 热量/质量/脂肪/碳水/蛋白质
 ```
 
-Expected: 看到 `Nutrition8k` 类：每行 txt 格式为 `图片目录 mass calories protein fat carb`，RGB 图取该目录下 `camera_4.jpg`，深度图取 `rgb-d.png`。
-
-- [ ] **Step 2: 读数据增强与归一化**
-
-```powershell
-Get-Content utils/utils_data222.py | Select-String -Pattern "Resize|Normalize|nutrition8K" -Context 2,2
-```
-
-记录 nutrition8K 分支用的 resize 尺寸（518 或 384）和归一化均值/方差（ImageNet: `[0.485,0.456,0.406] / [0.229,0.224,0.225]`）。这个尺寸 Task 15 的 demo 必须一致。
-
-- [ ] **Step 3: 读主干模型**
-
-```powershell
-Get-Content model/dual_swin_convnext.py
-```
-
-回答：`FusionNet_3Branch_UNet_FFT` 的输入是什么（RGB 四级特征 + 深度四级特征）？"3Branch"指哪三个分支？`MultiFreqFusion` 用到了哪些频域变换（找 `pytorch_wavelets` 的 DTCWT 和 FFT 调用）？
-
-- [ ] **Step 4: 画数据流图写进笔记**
+- [ ] **Step 3: 画数据流图写进笔记**
 
 在 `notes/05-code-notes.md` 用 mermaid 画：
 
@@ -697,254 +700,195 @@ flowchart LR
     G --> H["热量/质量/脂肪/碳水/蛋白质"]
 ```
 
-- [ ] **Step 5: 自测**
+- [ ] **Step 4: 自测（不看代码，口头回答即可）**
 
-1. 每张训练样本有哪些输入？标签顺序是什么？
-2. 深度图是模型"实时算"的还是"预先算好"的？
+1. 每张样本的输入有几个张量？深度图是"预先算好"还是"实时算"的？
+2. 双分支分别是什么网络？融合发生在哪一步？
 3. 五个预测头各自输出什么？
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```powershell
 cd ../..
 git add notes/05-code-notes.md
-git commit -m "docs: code notes - data flow and backbone"
+git commit -m "docs: code framework - project overview and data flow"
 ```
 
 ---
 
-## Task 10: 代码精读 II —— SSRA（第 4 周）
+## Task 10: 代码框架导读 II —— 三大模块的接口视图（第 4 周）
+
+**目标：不读实现，只建立 SSRA / FAFM / MPH 三个模块的"输入 → 输出 → 位置"接口视图。**
 
 **Files:**
-- Create: `experiments/exp_ssra_visual.py`
-- Modify: `notes/05-code-notes.md`（追加 SSRA 一节）
+- Modify: `notes/05-code-notes.md`（追加接口视图表）
 
 **Interfaces:**
-- Consumes: `modules/adapter.py` 的 `DepthAdapterV4`；Task 2 的官方权重。
-- Produces: 校正前后对比图 `experiments/outputs/ssra_before_after.png`。
+- Consumes: Task 5 笔记的模块→代码映射；Task 9 的数据流图。
+- Produces: 模块接口表，Task 11 复用。
 
-- [ ] **Step 1: 通读 DepthAdapterV4（45 行）**
+- [ ] **Step 1: SSRA —— 看 modules/adapter.py（只有 45 行）**
 
 ```powershell
 cd vendor/OmniFood8K-food
 Get-Content modules/adapter.py
 ```
 
-在笔记中标注：哪里是全局仿射（s/t 参数或类似机制），哪里是逐像素残差网络，forward 输出形状是什么。
+只需要找到三行 forward 逻辑（跳过中间的卷积定义）：
 
-- [ ] **Step 2: 写可视化脚本**
-
-`experiments/exp_ssra_visual.py`：
-
-```python
-import os, sys, glob
-import torch
-from PIL import Image
-import torchvision.transforms as T
-import matplotlib.pyplot as plt
-
-REPO = "vendor/OmniFood8K-food"
-sys.path.insert(0, REPO)
-
-from modules.adapter import DepthAdapterV4
-
-device = "cuda:0" if torch.cuda.is_available() else "cpu"
-adapter = DepthAdapterV4(in_ch=3, base_ch=32).to(device)
-ckpt = torch.load("vendor/weights/omnifood8k/ckpt_best.pth", map_location=device)
-adapter.load_state_dict(ckpt["adapter"], strict=False)
-adapter.eval()
-
-depths = sorted(glob.glob(os.path.join("data/omnifood8k", "**", "rgb-d.png"), recursive=True))
-if not depths:
-    raise FileNotFoundError("未找到 rgb-d.png，请先完成 Task 2")
-depth_path = depths[0]
-
-tf = T.Compose([T.Resize((384, 384)), T.ToTensor(),
-                T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
-x = tf(Image.open(depth_path).convert("RGB")).unsqueeze(0).to(device)
-with torch.no_grad():
-    y = adapter(x)
-
-fig, axes = plt.subplots(1, 2, figsize=(10, 5))
-axes[0].imshow(Image.open(depth_path)); axes[0].set_title("depth input")
-out_img = y[0].permute(1, 2, 0).detach().cpu().numpy()
-out_img = (out_img - out_img.min()) / (out_img.max() - out_img.min() + 1e-8)
-axes[1].imshow(out_img); axes[1].set_title("after DepthAdapterV4")
-for ax in axes:
-    ax.axis("off")
-plt.tight_layout()
-plt.savefig("experiments/outputs/ssra_before_after.png", dpi=120)
-print("saved experiments/outputs/ssra_before_after.png")
+```text
+d_global = alpha * d_mono + beta   # 全局校正
+d_res = refine(d_global)           # 局部残差
+return d_global + d_res            # 输出校正深度
 ```
 
-若 `ckpt_best.pth` 文件名不同，按 Task 2 记录的实际文件名改路径。
+记入笔记：输入 = 3 通道深度图；输出 = 校正后的深度图；参数 alpha/beta/refine 对应论文 α/β/f_θ。
 
-- [ ] **Step 3: 运行并查看对比图**
+- [ ] **Step 2: FAFM —— 只看类签名**
 
 ```powershell
-conda activate omnifood8k
-python experiments/exp_ssra_visual.py
+Get-Content model/dual_swin_convnext.py | Select-String -Pattern "^class MultiFreqFusion|^class FusionNet_3Branch_UNet_FFT|^    def forward"
 ```
 
-Expected: 打印 `saved experiments/outputs/ssra_before_after.png`。图片应能看到输入深度图经过适配器后的结构变化（边沿更清晰/颜色映射改变）。
+记入笔记：输入 = `[r1,r2,r3,r4]`（Swin 四级特征）+ `[d1,d2,d3,d4]`（ConvNeXt 四级特征）；输出 = `o1..o4`（融合后的四级特征）。内部用了 pytorch_wavelets 的 DTCWT 小波 + FFT（知道这点即可，不用读实现）。
 
-- [ ] **Step 4: 写笔记**
+- [ ] **Step 3: MPH —— 只看类签名**
 
-追加到 `notes/05-code-notes.md`：SSRA 公式与代码行对应关系；`s*D + t` 修什么、`Delta_D` 修什么；结合 Task 8 的深度实验解释"预训练深度尺度不准"这个动机；解释消融表里"无 SSRA 178.2 vs 165.8"为什么差最大。
+```powershell
+Get-Content modules/fusion.py | Select-String -Pattern "^class ChannelMask|^class AttentionFusion|^class FeatureFusionNetwork222_Mask|^    def forward"
+```
 
-- [ ] **Step 5: Commit**
+记入笔记：输入 = 融合特征 o1..o4；输出 = 标量（squeeze 后）。ChannelMask 做通道选择、AttentionFusion 做空间注意力（对应论文"动态通道选择 + 区域感知注意力"）。
+
+- [ ] **Step 4: 写接口视图表**
+
+在 `notes/05-code-notes.md` 追加：
+
+| 模块 | 文件 | 关键类 | 输入 | 输出 | 一句话作用 |
+|---|---|---|---|---|---|
+| SSRA | modules/adapter.py | DepthAdapterV4 | 深度图 | 校正深度图 | 修全局尺度 + 局部细节 |
+| FAFM | model/dual_swin_convnext.py | FusionNet_3Branch_UNet_FFT / MultiFreqFusion | RGB 4 级 + 深度 4 级特征 | 融合 4 级特征 | 频域对齐融合双模态 |
+| MPH | modules/fusion.py | FeatureFusionNetwork222_Mask / ChannelMask / AttentionFusion | 融合特征 o1..o4 | 标量（5 个预测头各 1 个） | 通道选择 + 空间注意力后回归 |
+
+- [ ] **Step 5: 自测**
+
+不看代码，说出三个模块各自的输入、输出、所在文件。
+
+- [ ] **Step 6: Commit**
 
 ```powershell
 cd ../..
-git add experiments/exp_ssra_visual.py experiments/outputs/ssra_before_after.png notes/05-code-notes.md
-git commit -m "feat: SSRA visualization experiment"
+git add notes/05-code-notes.md
+git commit -m "docs: code framework - module interfaces"
 ```
 
 ---
 
-## Task 11: 代码精读 III —— FAFM（第 4–5 周）
+## Task 11: 代码框架导读 III —— 训练与评估流程（第 5 周）
+
+**目标：看懂 train_nutrition.py 和 test.py 的流程骨架（参数、环节顺序），不深入训练循环内部。**
 
 **Files:**
-- Create: `experiments/exp_fafm_vs_concat.py`
-- Modify: `notes/05-code-notes.md`（追加 FAFM 一节）
+- Modify: `notes/05-code-notes.md`（追加流程骨架）
 
 **Interfaces:**
-- Consumes: `model/dual_swin_convnext.py` 中 `MultiFreqFusion`/DTCWT/FFT 部分；Task 7 频域笔记。
-- Produces: 空间拼接 vs 频域融合对比图 `experiments/outputs/fafm_compare.png`。
+- Produces: 训练/评估流程骨架，Task 13 的冒烟训练命令直接来自本节笔记。
 
-- [ ] **Step 1: 读 FAFM 实现**
+- [ ] **Step 1: 用 Structure 视图看 test.py 的骨架**
+
+PyCharm 打开 `test.py`，用 Structure 视图（Alt+7）看函数/类列表。确认评估流程只有这些环节：
+
+```text
+解析参数（--dataset/--b/--ckpt/--log）
+→ 构建模型（net/net2/adapter/net_cat/5 个预测头）
+→ 加载 checkpoint（ckpt['net'] 等 9 个键）
+→ 构建测试 DataLoader
+→ 循环：前向 → 累加 L1 误差 → 打印 MAE/PMAE
+```
+
+- [ ] **Step 2: 用 Structure 视图看 train_nutrition.py 的骨架**
+
+同样方式确认训练流程：
+
+```text
+解析参数（--dataset/--b/--epoch/--log/--data_root）
+→ 构建模型 + 损失（L1、PercentageLoss、AutomaticWeightedLoss、inter_modal_alignment_loss）
+→ 构建训练/测试 DataLoader
+→ 训练循环：前向 → 多损失加权 → 反向 → 日志 → 定期保存 ckpt
+```
+
+- [ ] **Step 3: 记录损失函数清单**
 
 ```powershell
-cd vendor/OmniFood8K-food
-Get-Content model/dual_swin_convnext.py | Select-String -Pattern "class MultiFreqFusion|DTCWT|fft" -Context 3,25
-Get-Content modules/fusion.py | Select-Object -First 80
+Get-Content train_nutrition.py | Select-String -Pattern "class PercentageLoss|criterion|loss =|loss\(" -Context 0,1
 ```
 
-回答并记入笔记：融合发生在哪个特征层级（`r1..r4`/`d1..d4`）？用了哪些频域工具（DTCWT 小波、FFT）？"层级"体现在哪里？
+只记录"有哪几种损失、各自监督什么"，不用读懂公式：L1（营养值回归）、PercentageLoss、AutomaticWeightedLoss（多任务加权）、inter_modal_alignment_loss（跨模态对齐）。
 
-- [ ] **Step 2: 写 toy 对比实验**
+- [ ] **Step 4: 写流程骨架笔记**
 
-`experiments/exp_fafm_vs_concat.py`：构造两组合成特征（一组低频主导模拟深度、一组高频主导模拟纹理），分别用"空间域 concat"和"按频段分离再融合"两种方式融合，可视化频谱差异：
+在 `notes/05-code-notes.md` 追加文字版流程（各 5–8 行）：评估流程、训练流程、损失清单。
 
-```python
-import numpy as np
-import torch
-import torch.fft as fft
-import matplotlib.pyplot as plt
-import os
+- [ ] **Step 5: 自测**
 
-os.makedirs("experiments/outputs", exist_ok=True)
+1. train 和 test 各自的流程有几个环节？
+2. `--epoch` 默认 150 与论文"合成数据预训练 + 真实数据微调"怎么对应（提示：一个脚本可重复跑两个阶段）？
+3. checkpoint 里存了哪些键（结合 Task 3 已见过的 ckpt）？
 
-torch.manual_seed(0)
-h, w = 128, 128
-
-# 模拟"深度"的低频特征：大块平滑
-low = torch.zeros(1, 1, h, w)
-low[..., 30:95, 40:90] = 1.0
-# 模拟"纹理"的高频特征：随机噪声 + 边缘
-high = (torch.rand(1, 1, h, w) > 0.5).float()
-
-def spec(x):
-    return torch.log(torch.abs(fft.fftshift(fft.fft2(x))) + 1.0)
-
-concat = torch.cat([low, high], dim=1)  # 空间域拼接
-cat_spec = spec(concat.mean(dim=1, keepdim=True))
-
-# 频域分离融合：低频取 low 的低频，高频取 high 的高频
-def split_freq(x):
-    F = fft.fftshift(fft.fft2(x))
-    return F
-
-Fl = split_freq(low)
-Fh = split_freq(high)
-cy, cx = h // 2, w // 2
-mask_low = torch.zeros_like(Fl)
-mask_low[..., cy-20:cy+20, cx-20:cx+20] = 1.0
-fused = fft.ifft2(fft.ifftshift(Fl * mask_low + Fh * (1 - mask_low))).real
-fused_spec = spec(fused)
-
-fig, axes = plt.subplots(1, 3, figsize=(13, 4))
-axes[0].imshow(cat_spec[0, 0], cmap="gray"); axes[0].set_title("concat: mixed spectrum")
-axes[1].imshow(fused_spec[0, 0], cmap="gray"); axes[1].set_title("freq-fused: aligned spectrum")
-axes[2].imshow(fused[0, 0], cmap="gray"); axes[2].set_title("freq-fused spatial view")
-for ax in axes:
-    ax.axis("off")
-plt.tight_layout()
-plt.savefig("experiments/outputs/fafm_compare.png", dpi=120)
-print("saved experiments/outputs/fafm_compare.png")
-```
-
-- [ ] **Step 3: 运行并观察**
-
-```powershell
-conda activate omnifood8k
-python experiments/exp_fafm_vs_concat.py
-```
-
-Expected: 输出对比图，concat 的频谱两个模态混在一起，频域融合后低频/高频各归其位。
-
-- [ ] **Step 4: 写笔记**
-
-追加到 `notes/05-code-notes.md`：用 Task 7 的语言解释"为什么按频段对齐融合比空间拼接干净"；把 toy 实验的结论映射到论文消融（无 FAFM 175.6 vs 165.8）。
-
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```powershell
 cd ../..
-git add experiments/exp_fafm_vs_concat.py experiments/outputs/fafm_compare.png notes/05-code-notes.md
-git commit -m "feat: FAFM vs concat toy experiment"
+git add notes/05-code-notes.md
+git commit -m "docs: code framework - training and evaluation pipeline"
 ```
 
 ---
 
-## Task 12: 代码精读 IV —— MPH 与训练管线（第 5 周）
+## Task 12: 框架梳理与一页总结（第 5 周）
+
+**目标：把 Task 9–11 的框架理解浓缩成一页图，能向别人讲清整个项目。**
 
 **Files:**
-- Modify: `notes/05-code-notes.md`（追加 MPH 与训练一节）
+- Modify: `notes/05-code-notes.md`（追加总图与讲解稿）
 
 **Interfaces:**
-- Produces: 对训练管线的完整理解，Task 13 的冒烟训练命令直接来自本节笔记。
+- Produces: 一页框架总结，Task 16 汇报直接复用。
 
-- [ ] **Step 1: 读预测头与损失**
+- [ ] **Step 1: 画总图**
 
-```powershell
-cd vendor/OmniFood8K-food
-Get-Content modules/fusion.py | Select-String -Pattern "class ChannelMask|class FeatureFusionNetwork222_Mask" -Context 2,30
-Get-Content utils/AutomaticWeightedLoss.py
-Get-Content train_nutrition.py | Select-String -Pattern "class PercentageLoss" -Context 1,15
+在 `notes/05-code-notes.md` 顶部（或单独一节）画一张总图，包含：数据流（RGB+深度 → 双主干 → 融合 → 预测头）、三大模块位置、训练/评估双入口。
+
+- [ ] **Step 2: 写三段式讲解稿**
+
+用三句话向"假设不懂的人"解释整个项目，写在笔记末尾：
+
+```text
+输入：单张 RGB 食物照片（深度图预先由 Depth-Anything-V2 生成）
+处理：SSRA 校正深度 → FAFM 频域融合 RGB/深度特征 → MPH 聚焦食材区域
+输出：热量、质量、脂肪、碳水、蛋白质五个数值
 ```
 
-回答并记入笔记：`FeatureFusionNetwork222_Mask` 的输入输出形状（`pre_netN(o1,o2,o3,o4).squeeze()` 说明输出是标量级）；ChannelMask 怎么做"动态通道选择"；训练用了哪些损失、怎么加权（AutomaticWeightedLoss / PercentageLoss / inter_modal_alignment_loss）。
+- [ ] **Step 3: 对照论文 Figure 3 检查**
 
-- [ ] **Step 2: 读训练循环**
-
-```powershell
-Get-Content train_nutrition.py | Select-Object -Skip 110 -First 120
-```
-
-回答：优化器是什么？一个 epoch 内做什么？`--epoch` 默认 150 与论文"合成数据预训练 + 真实数据微调"怎么对应？
-
-- [ ] **Step 3: 写笔记并自测**
-
-追加 `notes/05-code-notes.md`：MPH 两件事（通道选择、区域注意力）在代码里对应什么；训练流程文字版（数据加载 → 前向 → 多损失 → 反向 → 日志/ckpt）。自测：五个预测头 dropout 各不相同，为什么预测头 4（碳水）用 0.05？
+打开论文（ar5iv 版）的 Figure 3 整体框架图，检查自己的总图是否一致；不一致的地方修正。
 
 - [ ] **Step 4: Commit**
 
 ```powershell
 cd ../..
 git add notes/05-code-notes.md
-git commit -m "docs: code notes - prediction head and training pipeline"
+git commit -m "docs: code framework - one-page summary"
 ```
 
 ---
-
 ## Task 13: 复现评估 + 训练冒烟（第 5–6 周）
 
 **Files:**
 - Create: `reports/repro-report.md`
 
 **Interfaces:**
-- Consumes: Task 3 的测试结果、Task 12 的训练理解。
+- Consumes: Task 3 的测试结果、Task 11 的训练/评估流程理解。
 - Produces: `reports/repro-report.md`（评估表 + 冒烟日志 + 与论文对比）。
 
 - [ ] **Step 1: 用官方权重做完整评估**
