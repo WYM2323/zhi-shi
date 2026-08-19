@@ -54,4 +54,20 @@ Step 5
 答：
 1.SSRA：输入深度图，输出对齐后的深度图，在modules/adapter.py
 2.FAFM：输入RGB和深度特征，输出融合特征，在model/dual_swin_convnext.py
-3.MPH：输入融合特征，输出各通道预测结果
+3.MPH：输入融合特征，每个预测头输出一个标量，5 个预测头 → 热量/质量/脂肪/碳水/蛋白质 5 个数值，在modules/fusion.py
+
+Task11
+Step 4
+评估流程：解析参数➡️构建模型➡️加载checkpoint➡️构建测试dataloader➡️循环：前向 → 累加 L1 误差 → 打印 MAE/PMAE
+训练流程：解析参数➡️构建模型+损失➡️构建测试/训练dataloader➡️训练循环：前向 → 多损失加权 → 反向 → 日志 → 定期保存 ckpt
+损失清单：L1（营养值回归）、PercentageLoss、AutomaticWeightedLoss（多任务加权）、inter_modal_alignment_loss（跨模态对齐）
+
+Step 5
+自测
+1.train 和 test 各自的流程有几个环节？
+2.--epoch 默认 150 与论文"合成数据预训练 + 真实数据微调"怎么对应（提示：一个脚本可重复跑两个阶段）？
+3.checkpoint 里存了哪些键（结合 Task 3 已见过的 ckpt）？
+答：
+1.train有三个环节，test有四个环节
+2.同一个脚本可重复跑两个阶段，所以预训练和微调都用150即可
+3.SwinTransformer网络和convnext_small网络，深度图校正后的参数，融合后的特征，五个预测头
