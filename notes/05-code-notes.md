@@ -68,6 +68,18 @@ Step 5
 2.--epoch 默认 150 与论文"合成数据预训练 + 真实数据微调"怎么对应（提示：一个脚本可重复跑两个阶段）？
 3.checkpoint 里存了哪些键（结合 Task 3 已见过的 ckpt）？
 答：
-1.train有三个环节，test有四个环节
+1.train有四个环节，test有五个环节
 2.同一个脚本可重复跑两个阶段，所以预训练和微调都用150即可
-3.SwinTransformer网络和convnext_small网络，深度图校正后的参数，融合后的特征，五个预测头
+3.net、net2、adapter、net_cat、pre_net1~5、optimizer、epoch
+
+Task12
+Step 1
+数据流：RGB+深度 → 双主干 → 融合 → 预测头
+三大模块位置：SSRA: modules/adapter.py; FAFM: model/dual_swin_convnext.py; MPH: modules/fusion.py
+训练入口：train_nutrition.py
+评估入口：test.py
+
+Step 2
+输入：单张 RGB 食物照片（深度图预先由 Depth-Anything-V2 生成）
+处理：SSRA 校正深度 → FAFM 频域融合 RGB/深度特征 → MPH 聚焦食材区域
+输出：热量、质量、脂肪、碳水、蛋白质五个数值
