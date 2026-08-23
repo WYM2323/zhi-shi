@@ -1,0 +1,1 @@
+{'dataset': 'nutrition8K', 'b': 2, 'epoch': 1, 'resume': None, 'log': '..\\..\\experiments\\outputs\\logs_smoke', 'data_root': '..\\..\\data\\omnifood8k\\0-OminiFood8k', 'seed': 42}

@@ -11,9 +11,9 @@ Task13
 
 2.训练冒烟
 命令：python train_nutrition.py --dataset nutrition8K --b 2 --epoch 1 --log ../experiments/outputs/logs_smoke --data_root ../../data/omnifood8k/0-OminiFood8k
-日志路径：../experiments/outputs/logs_smoke
+日志路径：experiments\outputs\logs_smoke
 是否跑通：是
 
 3.结论
 复现成功
-指标差异的原因：图片预处理方式不同；深度图生成方式不同；每次跑预测的随机性
+指标差异的原因：深度图生成方式（模型/配色/输入尺寸）与官方预处理不一致；官方权重版本可能与论文最终训练配置略有差异
