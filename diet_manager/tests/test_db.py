@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from diet_manager.db import Store
@@ -6,6 +8,31 @@ from diet_manager.db import Store
 @pytest.fixture
 def store():
     return Store(":memory:")
+
+
+def test_store_thread_safe():
+    """回归测试：Gradio/FastAPI 会在工作线程调用 handler，
+    Store 必须支持“主线程创建、其他线程读写”。"""
+    s = Store(":memory:")
+    errors = []
+
+    def worker():
+        try:
+            s.add_food("测试食物", 100, 1, 1, 1, 10)
+            fid = s.list_foods("测试食物")[0]["id"]
+            s.add_meal("2026-08-26", "午餐", "manual", "x", 100, 1, 1, 1, 10)
+            assert len(s.meals_on("2026-08-26")) == 1
+            s.set_goal("2026-08-26", 2000, 70, 60, 250)
+            assert s.get_goal("2026-08-26")["target_calories"] == 2000
+            s.update_food(fid, calories=90)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    t = threading.Thread(target=worker)
+    t.start()
+    t.join()
+    assert not errors, errors
+
 
 
 def test_add_and_list_food(store):

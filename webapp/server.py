@@ -1,0 +1,195 @@
+"""饮食健康管理 · 后端服务（FastAPI）。
+
+- 前端：webapp/static/（自写 HTML/CSS/JS，无外部 CDN，离线可用）
+- 逻辑：复用 diet_manager 各模块（db/analysis/advice/estimator/goals）
+- 说明：不再使用 Gradio；食物库功能已按需求去掉（模块保留，后续需要再启用）
+"""
+
+import argparse
+import datetime
+import os
+import sys
+import tempfile
+import threading
+
+import uvicorn
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from diet_manager.db import Store
+from diet_manager import goals, advice
+from diet_manager.estimator import build_models, estimate_from_image
+
+DEFAULT_CKPT = "vendor/weights/omnifood8k/ckpt_best.pth"
+DEFAULT_DEPTH_CKPT = "vendor/weights/depth_anything/depth_anything_v2_vitl.pth"
+DEFAULT_DB = "data/diet_manager.db"
+
+
+class ReportReq(BaseModel):
+    mode: str                      # 单餐 / 三餐
+    preset: str                    # 增肌 / 减脂 / 均衡 / 自定义
+    custom_calories: float = 2000
+    custom_protein: float = 70
+    custom_fat: float = 60
+    custom_carb: float = 250
+    meal_type: str = "午餐"
+    actual: dict | None = None
+
+
+class RecordReq(BaseModel):
+    meal_type: str
+    actual: dict
+
+
+def _today():
+    return datetime.date.today().isoformat()
+
+
+def _standard(mode, preset, req, meal_type):
+    if preset == "自定义":
+        daily = goals.from_custom(req.custom_calories, req.custom_protein,
+                                  req.custom_fat, req.custom_carb)
+        if mode == "单餐":
+            return goals.meal_target(daily, goals.PRESETS["均衡"]["split"], meal_type)
+        return goals.day_target(daily)
+    p = goals.get_preset(preset)
+    if mode == "单餐":
+        return goals.meal_target(p["daily"], p["split"], meal_type)
+    return goals.day_target(p["daily"])
+
+
+def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
+    db_path = db_path or os.environ.get("DIET_DB", DEFAULT_DB)
+    ckpt = ckpt or os.environ.get("DIET_CKPT", DEFAULT_CKPT)
+    depth_ckpt = depth_ckpt or os.environ.get("DIET_DEPTH_CKPT", DEFAULT_DEPTH_CKPT)
+    device = device or os.environ.get("DIET_DEVICE", "cuda:0")
+
+    store = Store(db_path)
+    _models = {}
+    _infer_lock = threading.Lock()
+
+    def get_models():
+        if "models" not in _models:
+            _models["models"] = build_models(ckpt, device)
+        return _models["models"]
+
+    app = FastAPI(title="饮食健康管理")
+    app.state.store = store
+
+    static_dir = os.path.join(HERE, "static")
+
+    @app.get("/")
+    def index():
+        return FileResponse(os.path.join(static_dir, "index.html"))
+
+    @app.get("/api/presets")
+    def presets():
+        return {
+            "presets": [
+                {"name": name, "daily": p["daily"], "split": p["split"]}
+                for name, p in goals.PRESETS.items()
+            ],
+            "default": goals.DEFAULT_PRESET,
+            "split_for_custom": goals.PRESETS["均衡"]["split"],
+        }
+
+    @app.post("/api/estimate")
+    def estimate(file: UploadFile = File(...)):
+        suffix = os.path.splitext(file.filename or "img.jpg")[1] or ".jpg"
+        tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+        tmp.close()
+        try:
+            tmp.write(file.file.read())
+            tmp.close()
+        except Exception:
+            tmp.close()
+        try:
+            with _infer_lock:
+                models = get_models()
+                est = estimate_from_image(tmp.name, models, device, depth_ckpt)
+            return {"ok": True, "result": est}
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(status_code=500, detail=f"估算失败：{e}")
+        finally:
+            try:
+                os.remove(tmp.name)
+            except OSError:
+                pass
+
+    @app.post("/api/report")
+    def report(req: ReportReq):
+        if req.mode == "单餐":
+            if not req.actual or not req.actual.get("calories"):
+                return {"ok": False, "message": "请先估算这一餐。"}
+            target = _standard("单餐", req.preset, req, req.meal_type)
+            items = advice.compare_metrics(req.actual, target)
+            return {"ok": True, "items": items, "verdict": advice.overall_verdict(items), "note": ""}
+
+        meals = store.meals_on(_today())
+        totals = {k: 0.0 for k in ("calories", "protein", "fat", "carb")}
+        present = set()
+        for m in meals:
+            if m["meal_type"] in ("早餐", "午餐", "晚餐"):
+                present.add(m["meal_type"])
+                for k in totals:
+                    totals[k] += float(m.get(k, 0) or 0)
+        if not present:
+            return {"ok": False, "message": "今日还没有三餐记录，请先在单餐模式录入并记录。"}
+        target = _standard("三餐", req.preset, req, req.meal_type)
+        items = advice.compare_metrics(totals, target)
+        return {"ok": True, "items": items,
+                "verdict": advice.overall_verdict(items),
+                "note": "已汇总：" + "、".join(sorted(present))}
+
+    @app.post("/api/record")
+    def record(req: RecordReq):
+        if not req.actual or not req.actual.get("calories"):
+            return {"ok": False, "message": "请先估算再记录。"}
+        store.add_meal(_today(), req.meal_type, "photo", "AI估算", req.actual["calories"],
+                       req.actual["protein"], req.actual["fat"], req.actual["carb"],
+                       req.actual.get("mass", 0))
+        return {"ok": True, "message": f"已记录到今日{req.meal_type}。"}
+
+    @app.get("/api/today")
+    def today():
+        meals = store.meals_on(_today())
+        keys = ("calories", "protein", "fat", "carb")
+        totals = {k: 0.0 for k in keys}
+        by_meal = {}
+        for m in meals:
+            t = by_meal.setdefault(m["meal_type"], {k: 0.0 for k in keys})
+            for k in keys:
+                v = float(m.get(k, 0) or 0)
+                t[k] += v
+                totals[k] += v
+        return {"ok": True, "date": _today(), "meals": meals,
+                "totals": totals, "by_meal": by_meal}
+
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+    return app
+
+
+app = create_app()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--db", default=DEFAULT_DB)
+    ap.add_argument("--ckpt", default=DEFAULT_CKPT)
+    ap.add_argument("--depth-ckpt", default=DEFAULT_DEPTH_CKPT)
+    ap.add_argument("--device", default="cuda:0")
+    args = ap.parse_args()
+    uvicorn.run("webapp.server:app", host=args.host, port=args.port, reload=False)
+
+
+if __name__ == "__main__":
+    main()

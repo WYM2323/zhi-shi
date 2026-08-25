@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>饮食健康管理</title>
+<style>
+  :root{
+    --bg:#f4f7f6; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+    --green:#16a34a; --green-d:#15803d; --teal:#0d9488; --blue:#2563eb;
+    --red:#dc2626; --amber:#d97706; --line:#e5e7eb;
+    --shadow:0 10px 30px rgba(15,40,30,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:linear-gradient(160deg,#eef7f2 0%,#f4f7f6 45%,#eef4f8 100%);
+    color:var(--ink); min-height:100vh;
+  }
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 6vw; background:rgba(255,255,255,.85); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); position:sticky;top:0;z-index:20;
+  }
+  .logo{font-size:19px;font-weight:800;color:var(--green-d);letter-spacing:.5px}
+  .ghost-btn{
+    border:1px solid var(--line);background:#fff;border-radius:999px;
+    padding:7px 16px;font-size:13px;color:var(--sub);cursor:pointer;transition:.2s;
+  }
+  .ghost-btn:hover{color:var(--green-d);border-color:var(--green)}
+  main{max-width:860px;margin:0 auto;padding:20px 20px 60px}
+  .hero{text-align:center;padding:26px 0 10px}
+  .hero h1{font-size:30px;font-weight:800;color:var(--green-d)}
+  .hero p{color:var(--sub);margin-top:8px;font-size:15px}
+  .card{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px 24px;margin-top:18px;border:1px solid rgba(0,0,0,.03);
+  }
+  .step-head{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:14px}
+  .step-no{
+    width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;flex:none;
+  }
+  .seg{display:inline-flex;background:#eef2f0;border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+  .seg-btn{
+    border:none;background:transparent;padding:9px 26px;border-radius:9px;font-size:14px;
+    font-weight:600;color:var(--sub);cursor:pointer;transition:.2s;
+  }
+  .seg-btn.active{background:#fff;color:var(--green-d);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+  .chip{
+    border:1.5px solid var(--line);background:#fafafa;border-radius:999px;padding:9px 20px;
+    font-size:14px;font-weight:600;color:var(--sub);cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--green)}
+  .chip.active{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 4px 12px rgba(22,163,74,.25)}
+  .inline-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+  .field label{font-size:12px;color:var(--sub);display:block;margin-bottom:4px}
+  .field input{
+    width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;
+  }
+  .field input:focus{outline:none;border-color:var(--green)}
+  .dropzone{
+    border:2px dashed #cbd5d1;border-radius:16px;padding:34px 20px;text-align:center;
+    color:var(--sub);cursor:pointer;transition:.2s;background:#fbfdfc;
+  }
+  .dropzone.drag,.dropzone:hover{border-color:var(--green);background:#f2faf5}
+  .dropzone .big{font-size:34px}
+  #img-preview{max-width:220px;max-height:160px;border-radius:14px;margin-top:12px;box-shadow:var(--shadow)}
+  .est-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 4px}
+  .est-item{
+    text-align:center;border-radius:14px;padding:12px 8px;background:#f7faf8;border:1px solid var(--line);
+  }
+  .est-item .v{font-size:20px;font-weight:800;color:var(--ink)}
+  .est-item .k{font-size:12px;color:var(--sub);margin-top:3px}
+  .primary{
+    background:var(--green);color:#fff;border:none;border-radius:12px;padding:13px 30px;
+    font-size:15px;font-weight:700;cursor:pointer;transition:.2s;box-shadow:0 6px 16px rgba(22,163,74,.28);
+  }
+  .primary:hover{background:var(--green-d)}
+  .primary:disabled{background:#cbd5d1;box-shadow:none;cursor:not-allowed}
+  .sec-btn{
+    background:#fff;border:1.5px solid var(--green);color:var(--green-d);border-radius:12px;
+    padding:9px 22px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s;margin-left:10px;
+  }
+  .sec-btn:hover{background:#f0fdf4}
+  .verdict{
+    margin:14px 0;padding:13px 16px;border-radius:12px;font-size:14px;font-weight:600;
+    background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;
+  }
+  .verdict.good{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #f1f5f3;font-size:14px}
+  th{color:var(--sub);font-size:12px;font-weight:600}
+  .tag{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700}
+  .tag.high{background:#fee2e2;color:var(--red)}
+  .tag.ok{background:#dcfce7;color:var(--green-d)}
+  .tag.low{background:#dbeafe;color:var(--blue)}
+  .tag.na{background:#f3f4f6;color:var(--sub)}
+  .advice{color:var(--sub);font-size:13px}
+  .panel-flex{display:flex;gap:26px;align-items:center;margin-top:16px;flex-wrap:wrap}
+  .donut{
+    width:130px;height:130px;border-radius:50%;flex:none;position:relative;
+  }
+  .donut::after{
+    content:attr(data-center);position:absolute;inset:22px;background:#fff;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--ink);
+  }
+  .legend{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--sub)}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+  .note{margin-top:10px;font-size:12px;color:var(--sub)}
+  .today-table{margin-top:10px;font-size:13px}
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);
+    background:#111827;color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;
+    opacity:0;pointer-events:none;transition:.3s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;
+  }
+  .guide{
+    background:#fff;border-radius:22px;max-width:520px;width:100%;padding:30px 30px 26px;
+    box-shadow:0 30px 80px rgba(0,0,0,.35);
+  }
+  .guide h2{color:var(--green-d);font-size:22px;margin-bottom:14px}
+  .guide ol{list-style:none;counter-reset:g}
+  .guide li{
+    counter-increment:g;display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);
+    font-size:14px;color:#374151;
+  }
+  .guide li::before{
+    content:counter(g);background:#dcfce7;color:var(--green-d);width:24px;height:24px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none;
+  }
+  .guide .actions{display:flex;justify-content:flex-end;margin-top:18px}
+  .hidden{display:none !important}
+  @media (max-width:640px){
+    .inline-grid,.est-grid{grid-template-columns:repeat(2,1fr)}
+    .hero h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">🥗 饮食健康管理</div>
+  <button class="ghost-btn" id="btn-help">📖 如何使用</button>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>拍照看饮食，超标早知道</h1>
+    <p>选模式与目标 → 上传一餐照片 → 自动对比标准，指出偏高项并给出建议</p>
+  </section>
+
+  <section class="card">
+    <div class="step-head"><span class="step-no">1</span> 选择模式与目标</div>
+    <div class="seg" id="mode-seg">
+      <button class="seg-btn active" data-mode="单餐">🥣 单餐</button>
+      <button class="seg-btn" data-mode="三餐">🗓️ 三餐</button>
+    </div>
+    <div class="chips" id="preset-chips"></div>
+    <div class="inline-grid hidden" id="custom-box">
+      <div class="field"><label>目标热量 (kcal)</label><input id="c-cal" type="number" value="2000"></div>
+      <div class="field"><label>蛋白质 (g)</label><input id="c-pro" type="number" value="70"></div>
+      <div class="field"><label>脂肪 (g)</label><input id="c-fat" type="number" value="60"></div>
+      <div class="field"><label>碳水 (g)</label><input id="c-carb" type="number" value="250"></div>
+    </div>
+    <div class="chips" id="meal-chips">
+      <button class="chip" data-meal="早餐">早餐</button>
+      <button class="chip active" data-meal="午餐">午餐</button>
+      <button class="chip" data-meal="晚餐">晚餐</button>
+      <button class="chip" data-meal="加餐">加餐</button>
+    </div>
+  </section>
+
+  <section class="card" id="card-input">
+    <div class="step-head"><span class="step-no">2</span> 上传这一餐的照片</div>
+    <div class="dropzone" id="dropzone">
+      <div class="big">📷</div>
+      <div style="margin-top:6px">点击选择照片，或拖拽到此处</div>
+      <div style="font-size:12px;margin-top:4px">支持 jpg / png，将自动估算营养</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" class="hidden">
+    <img id="img-preview" class="hidden" alt="预览">
+    <div id="est-area" class="hidden">
+      <div class="est-grid" id="est-grid"></div>
+      <button class="primary" id="btn-est" style="margin-top:10px">估算这一餐</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="card-today">
+    <div class="step-head"><span class="step-no">2</span> 今日三餐记录</div>
+    <div id="today-body"><p class="note">加载中…</p></div>
+  </section>
+
+  <section class="card">
+    <div class="step-head"><span class="step-no">3</span> 对照报告</div>
+    <button class="primary" id="btn-report" disabled>生成对照报告</button>
+    <span class="note" id="report-hint">（单餐需先估算；三餐会自动汇总今日已记录的三餐）</span>
+    <div id="report" class="hidden">
+      <div id="verdict" class="verdict"></div>
+      <table>
+        <thead><tr><th>指标</th><th>标准</th><th>实际</th><th>状态</th><th>建议</th></tr></thead>
+        <tbody id="report-rows"></tbody>
+      </table>
+      <div class="panel-flex">
+        <div class="donut" id="donut" data-center="供能比"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div id="record-wrap" style="margin-top:18px">
+        <button class="primary" id="btn-record">记录到今日</button>
+        <button class="sec-btn" id="btn-reset">重新录入</button>
+      </div>
+      <div class="note">* 健康建议仅供参考，不作为医学依据。</div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="guide-overlay">
+  <div class="guide">
+    <h2>🌱 三步上手</h2>
+    <ol>
+      <li><span><b>第 1 步 · 选模式与目标</b><br>单餐：看这一顿；三餐：看今天早中晚合计。目标选增肌 / 减脂 / 均衡，或自定义。</span></li>
+      <li><span><b>第 2 步 · 上传照片</b><br>拍一张这一餐的照片，系统自动估算热量与三大营养素。</span></li>
+      <li><span><b>第 3 步 · 生成报告</b><br>逐项对比标准，<span style="color:var(--red);font-weight:700">偏高的标红</span>并给建议；点头“记录到今日”即可保存。</span></li>
+    </ol>
+    <div class="actions"><button class="primary" id="btn-guide-close">开始使用 →</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
