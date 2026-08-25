@@ -1,4 +1,4 @@
-/* 饮食健康管理 · 前端逻辑（手动操作流：上传 → 开始计算 → 生成报告） */
+/* 饮食健康管理 · 前端逻辑（几何扁平线条风；背景线条跟随鼠标） */
 "use strict";
 
 const $ = (sel) => document.querySelector(sel);
@@ -31,6 +31,59 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- 背景线条动画（一小撮跟随鼠标变化的线条） ---------- */
+function setupBgLines() {
+  const cv = document.getElementById("bg-lines");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0;
+  function resize() {
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  const target = { x: W / 2, y: H / 2 };
+  const cur = { x: W / 2, y: H / 2 };
+  document.addEventListener("mousemove", (e) => {
+    target.x = e.clientX;
+    target.y = e.clientY;
+  });
+
+  const LINES = [];
+  const N = 8;
+  for (let i = 0; i < N; i++) {
+    LINES.push({
+      base: (i / N) * Math.PI * 2,
+      len: 26 + Math.random() * 26,
+      off: 8 + (i % 3) * 7,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.4 + Math.random() * 0.8,
+      amp: 8 + Math.random() * 12,
+    });
+  }
+
+  function tick(t) {
+    cur.x += (target.x - cur.x) * 0.06;
+    cur.y += (target.y - cur.y) * 0.06;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(17,17,17,0.32)";
+    ctx.lineWidth = 1.2;
+    for (const L of LINES) {
+      const a = L.base + Math.sin(t * 0.001 * L.speed + L.phase) * 0.6;
+      const len = L.len + Math.sin(t * 0.0012 + L.phase) * L.amp;
+      const cx = cur.x + Math.cos(L.base) * L.off;
+      const cy = cur.y + Math.sin(L.base) * L.off;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      ctx.stroke();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 }
 
 /* ---------- 目标与模式 ---------- */
@@ -234,26 +287,84 @@ function recordMeal() {
     .catch((e) => toast("✖ " + e.message));
 }
 
-/* ---------- 今日三餐 ---------- */
+/* ---------- 今日三餐：列表 / 删除 / 清空 / 保存 ---------- */
 async function loadToday() {
   try {
     const j = await fetchJSON("/api/today");
-    const by = j.by_meal || {};
+    const meals = j.meals || [];
     const order = ["早餐", "午餐", "晚餐", "加餐"];
-    let html = '<div class="note">今日已记录：</div><table class="today-table"><thead><tr><th>餐次</th><th>热量</th><th>蛋白质</th><th>脂肪</th><th>碳水</th></tr></thead><tbody>';
-    let any = false;
-    order.forEach((mt) => {
-      const t = by[mt];
-      if (!t || !t.calories) return;
-      any = true;
-      html += `<tr><td><b>${mt}</b></td><td>${t.calories.toFixed(0)} kcal</td><td>${t.protein.toFixed(1)}g</td><td>${t.fat.toFixed(1)}g</td><td>${t.carb.toFixed(1)}g</td></tr>`;
+    if (!meals.length) {
+      $("#today-body").innerHTML = '<p class="note">今天还没有记录 —— 切换到「单餐」模式，计算并“记录到今日”即可。</p>';
+      return;
+    }
+    let html = '<table class="today-table"><thead><tr><th>餐次</th><th>食物</th><th>热量</th><th>蛋白质</th><th>脂肪</th><th>碳水</th><th></th></tr></thead><tbody>';
+    meals.forEach((m) => {
+      html += `<tr>
+        <td><b>${m.meal_type}</b></td><td>${m.food_name}</td>
+        <td>${m.calories.toFixed(0)} kcal</td><td>${m.protein.toFixed(1)}g</td>
+        <td>${m.fat.toFixed(1)}g</td><td>${m.carb.toFixed(1)}g</td>
+        <td><button class="mini-btn" type="button" data-del="${m.id}"><svg class="ic"><use href="#i-trash"/></svg>删除</button></td>
+      </tr>`;
     });
     html += "</tbody></table>";
-    if (!any) html = '<p class="note">今天还没有记录 —— 切换到「单餐」模式，计算并“记录到今日”即可。</p>';
     $("#today-body").innerHTML = html;
+    $("#today-body").querySelectorAll("[data-del]").forEach((b) => {
+      b.onclick = async () => {
+        try {
+          const r = await fetchJSON("/api/meal/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ meal_id: parseInt(b.dataset.del, 10) }),
+          });
+          toast(r.message);
+          loadToday();
+        } catch (e) { toast("✖ " + e.message); }
+      };
+    });
   } catch (e) {
     $("#today-body").innerHTML = `<p class="note">加载失败：${e.message}</p>`;
   }
+}
+
+async function clearToday() {
+  if (!confirm("确定清除今日三餐记录吗？")) return;
+  try {
+    const j = await fetchJSON("/api/record/clear", { method: "POST" });
+    toast("✔ " + j.message);
+    loadToday();
+  } catch (e) {
+    toast("✖ " + e.message);
+  }
+}
+
+async function saveSnapshot() {
+  try {
+    const j = await fetchJSON("/api/snapshot/save", { method: "POST" });
+    if (j.ok) {
+      toast("✔ " + j.message);
+      renderSaved(j.snapshot);
+    } else toast("✖ " + j.message);
+  } catch (e) {
+    toast("✖ " + e.message);
+  }
+}
+
+function renderSaved(snap) {
+  if (!snap) {
+    $("#saved-body").textContent = "暂无保存记录";
+    return;
+  }
+  $("#saved-body").innerHTML =
+    `${snap.date}：热量 <b>${snap.calories.toFixed(0)}</b> kcal · ` +
+    `蛋白质 <b>${snap.protein.toFixed(1)}</b>g · 脂肪 <b>${snap.fat.toFixed(1)}</b>g · ` +
+    `碳水 <b>${snap.carb.toFixed(1)}</b>g`;
+}
+
+async function loadSaved() {
+  try {
+    const j = await fetchJSON("/api/snapshot/latest");
+    renderSaved(j.snapshot);
+  } catch (e) { /* 忽略 */ }
 }
 
 /* ---------- 新手引导 ---------- */
@@ -269,11 +380,14 @@ function setupGuide() {
 
 /* ---------- init ---------- */
 async function init() {
+  setupBgLines();
   setupUpload();
   setupGuide();
   $("#btn-calc").onclick = estimatePhoto;
   $("#btn-report").onclick = genReport;
   $("#btn-record").onclick = recordMeal;
+  $("#btn-clear").onclick = clearToday;
+  $("#btn-snapshot").onclick = saveSnapshot;
   $("#btn-reset").onclick = () => {
     state.estimate = null;
     $("#report").classList.add("hidden");
@@ -284,7 +398,6 @@ async function init() {
     updateReportReady();
   };
 
-  // 餐次切换：事件委托，稳
   $("#meal-chips").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
@@ -292,13 +405,13 @@ async function init() {
     document.querySelectorAll("#meal-chips .chip").forEach((x) => x.classList.toggle("active", x === chip));
     toast("餐次：已切换为 " + state.mealType);
   });
-  // 模式切换
   $("#mode-seg").addEventListener("click", (e) => {
     const b = e.target.closest(".seg-btn");
     if (!b) return;
     setMode(b.dataset.mode, b);
   });
 
+  loadSaved();
   try {
     const j = await fetchJSON("/api/presets");
     state.presets = j.presets;

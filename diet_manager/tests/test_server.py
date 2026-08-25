@@ -72,3 +72,46 @@ def test_report_without_input_message():
                                     "actual": None, "custom_calories": 0, "custom_protein": 0,
                                     "custom_fat": 0, "custom_carb": 0})
     assert r.json()["ok"] is False
+
+
+def _record(c, meal, cal):
+    r = c.post("/api/record", json={
+        "meal_type": meal,
+        "actual": {"calories": cal, "protein": 15, "fat": 10, "carb": 50, "mass": 200},
+    })
+    assert r.json()["ok"]
+
+
+def test_delete_meal_endpoint():
+    c = _client()
+    _record(c, "午餐", 600)
+    meals = c.get("/api/today").json()["meals"]
+    assert len(meals) == 1
+    r = c.post("/api/meal/delete", json={"meal_id": meals[0]["id"]})
+    assert r.json()["ok"]
+    assert c.get("/api/today").json()["meals"] == []
+
+
+def test_clear_three_meals():
+    c = _client()
+    _record(c, "早餐", 400)
+    _record(c, "午餐", 500)
+    _record(c, "晚餐", 400)
+    _record(c, "加餐", 100)
+    r = c.post("/api/record/clear")
+    assert r.json()["ok"]
+    meals = c.get("/api/today").json()["meals"]
+    assert len(meals) == 1
+    assert meals[0]["meal_type"] == "加餐"
+
+
+def test_snapshot_save_and_latest():
+    c = _client()
+    _record(c, "早餐", 400)
+    _record(c, "午餐", 500)
+    r = c.post("/api/snapshot/save")
+    assert r.json()["ok"]
+    snap = c.get("/api/snapshot/latest").json()["snapshot"]
+    assert snap is not None
+    assert snap["calories"] == 900
+    assert snap["protein"] == 30

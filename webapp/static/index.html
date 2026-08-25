@@ -6,93 +6,96 @@
 <title>饮食健康管理</title>
 <style>
   :root{
-    --bg:#f7f7f5; --card:#ffffff; --ink:#111111; --sub:#6b7280;
-    --green:#0f9d58; --green-d:#0b7a44; --blue:#1a73e8;
-    --red:#ea4335; --amber:#f59e0b; --line:#e2e2df; --radius:10px;
+    --bg:#ffffff; --line:#111111; --ink:#111111; --sub:#6b7280;
+    --green:#0f9d58; --green-d:#0b7a44; --blue:#1a73e8; --red:#ea4335; --amber:#f59e0b;
+    --soft:#f6f6f4; --radius:8px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
     font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
     background:var(--bg); color:var(--ink); min-height:100vh;
   }
+  canvas#bg-lines{position:fixed;inset:0;z-index:0;pointer-events:none}
   .topbar{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:16px 6vw;background:var(--card);border-bottom:3px solid var(--ink);
+    position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
+    padding:16px 6vw;background:rgba(255,255,255,.9);border-bottom:2px solid var(--line);
   }
-  .logo{font-size:20px;font-weight:900;letter-spacing:1px}
-  .logo .mark{display:inline-block;width:14px;height:14px;background:var(--green);margin-right:8px;border-radius:3px}
+  .logo{font-size:20px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:10px}
+  .logo .mark{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;position:relative}
+  .logo .mark::after{content:"";position:absolute;left:4px;top:4px;right:4px;bottom:4px;background:var(--green);border-radius:2px}
   .ghost-btn{
-    border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:var(--radius);
-    padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;
+    display:flex;align-items:center;gap:7px;border:1.5px solid var(--ink);background:var(--bg);
+    color:var(--ink);border-radius:var(--radius);padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;
   }
   .ghost-btn:hover{background:var(--ink);color:#fff}
-  main{max-width:880px;margin:0 auto;padding:22px 20px 64px}
+  .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+  main{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 20px 64px}
   .hero{
-    position:relative;background:var(--card);border:1.5px solid var(--ink);border-radius:var(--radius);
-    padding:30px 26px;margin:18px 0 6px;overflow:hidden;
+    position:relative;border:2px solid var(--line);border-radius:var(--radius);
+    padding:30px 26px;margin:18px 0 6px;overflow:hidden;background:#fff;
   }
   .hero h1{font-size:32px;font-weight:900;letter-spacing:.5px}
   .hero p{color:var(--sub);margin-top:10px;font-size:15px;max-width:520px}
-  .hero::before{content:"";position:absolute;right:-36px;top:-36px;width:130px;height:130px;background:#dcfce7;border-radius:50%}
-  .hero::after{content:"";position:absolute;right:56px;bottom:-30px;width:70px;height:70px;background:#ffe4e6;transform:rotate(45deg)}
+  .hero .deco{position:absolute;right:-30px;top:-60px;width:190px;height:190px;pointer-events:none}
+  .hero .deco .c1{fill:none;stroke:var(--line);stroke-width:1.2}
+  .hero .deco .c2{fill:none;stroke:var(--green);stroke-width:1.2}
   .card{
-    background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
-    padding:22px 26px;margin-top:16px;
+    background:#fff;border:2px solid var(--line);border-radius:var(--radius);
+    padding:22px 26px;margin-top:16px;position:relative;
   }
   .step-head{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;margin-bottom:16px}
   .step-no{
-    width:26px;height:26px;border-radius:6px;background:var(--ink);color:#fff;
-    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex:none;
+    width:26px;height:26px;border-radius:6px;border:2px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;flex:none;
   }
-  .seg{display:inline-flex;background:#eeece8;border:1.5px solid var(--line);border-radius:var(--radius);padding:4px;gap:4px;margin-bottom:16px}
+  .seg{display:inline-flex;border:2px solid var(--line);border-radius:var(--radius);padding:4px;gap:4px;margin-bottom:16px;background:#fff}
   .seg-btn{
-    border:none;background:transparent;padding:9px 30px;border-radius:7px;font-size:14px;
-    font-weight:700;color:var(--sub);cursor:pointer;transition:.15s;
+    display:flex;align-items:center;gap:7px;border:none;background:transparent;padding:9px 26px;border-radius:5px;
+    font-size:14px;font-weight:800;color:var(--sub);cursor:pointer;transition:.15s;
   }
   .seg-btn.active{background:var(--ink);color:#fff}
   .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
   .chip{
-    border:1.5px solid var(--ink);background:var(--card);border-radius:999px;padding:9px 22px;
-    font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;transition:.15s;
+    border:2px solid var(--line);background:#fff;border-radius:999px;padding:9px 22px;
+    font-size:14px;font-weight:800;color:var(--ink);cursor:pointer;transition:.15s;
   }
-  .chip:hover{background:#eeece8}
+  .chip:hover{background:var(--soft)}
   .chip.active{background:var(--green);border-color:var(--green);color:#fff}
   .inline-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
   .field label{font-size:12px;color:var(--sub);display:block;margin-bottom:4px;font-weight:600}
   .field input{
     width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:var(--radius);
-    font-size:14px;background:#fbfbfa;
+    font-size:14px;background:#fff;
   }
-  .field input:focus{outline:none;border-color:var(--ink)}
+  .field input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(15,157,88,.15)}
   .dropzone{
-    border:2px dashed var(--ink);border-radius:var(--radius);padding:34px 20px;text-align:center;
-    color:var(--sub);cursor:pointer;transition:.15s;background:var(--card);
+    border:2px dashed var(--line);border-radius:var(--radius);padding:34px 20px;text-align:center;
+    color:var(--sub);cursor:pointer;transition:.15s;background:#fff;
   }
-  .dropzone.drag,.dropzone:hover{background:#f0faf3;border-color:var(--green)}
-  .dropzone .big{font-size:34px}
+  .dropzone.drag,.dropzone:hover{background:var(--soft);border-color:var(--green)}
+  .dropzone .big{font-size:30px;color:var(--ink)}
+  .dropzone .big .ic{width:34px;height:34px}
   #preview-row{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
-  #img-preview{max-width:220px;max-height:160px;border-radius:var(--radius);border:1.5px solid var(--line)}
+  #img-preview{max-width:220px;max-height:160px;border-radius:var(--radius);border:2px solid var(--line)}
   .primary{
-    background:var(--green);color:#fff;border:none;border-radius:var(--radius);padding:13px 32px;
-    font-size:15px;font-weight:800;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:2px solid var(--ink);
+    border-radius:var(--radius);padding:12px 30px;font-size:15px;font-weight:900;cursor:pointer;transition:.15s;
   }
-  .primary:hover{background:var(--green-d)}
-  .primary:disabled{background:#c9ccc9;cursor:not-allowed}
+  .primary:hover{background:#333}
+  .primary:disabled{background:#c9ccc9;border-color:#c9ccc9;cursor:not-allowed}
   .sec-btn{
-    background:var(--card);border:1.5px solid var(--ink);color:var(--ink);border-radius:var(--radius);
-    padding:10px 24px;font-size:14px;font-weight:800;cursor:pointer;transition:.15s;margin-left:10px;
+    display:inline-flex;align-items:center;gap:7px;background:#fff;border:2px solid var(--line);color:var(--ink);
+    border-radius:var(--radius);padding:10px 22px;font-size:14px;font-weight:900;cursor:pointer;transition:.15s;margin-right:10px;
   }
   .sec-btn:hover{background:var(--ink);color:#fff}
   .est-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 4px}
-  .est-item{
-    text-align:center;border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 8px;background:#fbfbfa;
-  }
+  .est-item{text-align:center;border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 8px;background:#fff}
   .est-item .v{font-size:20px;font-weight:900}
   .est-item .k{font-size:12px;color:var(--sub);margin-top:3px}
-  .verdict{margin:14px 0;padding:13px 16px;border-radius:var(--radius);font-size:14px;font-weight:700;background:#fff7ed;color:#9a3412;border:1.5px solid #fed7aa}
+  .verdict{margin:14px 0;padding:13px 16px;border-radius:var(--radius);font-size:14px;font-weight:800;background:#fff7ed;color:#9a3412;border:2px solid #fed7aa}
   .verdict.good{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
   table{width:100%;border-collapse:collapse;margin-top:6px}
-  th,td{text-align:left;padding:11px 10px;border-bottom:1.5px solid var(--line);font-size:14px}
+  th,td{text-align:left;padding:10px 10px;border-bottom:1.5px solid var(--line);font-size:14px}
   th{color:var(--sub);font-size:12px;font-weight:800}
   .tag{display:inline-block;padding:3px 12px;border-radius:4px;font-size:12px;font-weight:800}
   .tag.high{background:var(--red);color:#fff}
@@ -101,12 +104,19 @@
   .tag.na{background:#e5e7eb;color:#374151}
   .advice{color:var(--sub);font-size:13px}
   .panel-flex{display:flex;gap:26px;align-items:center;margin-top:16px;flex-wrap:wrap}
-  .donut{width:128px;height:128px;border-radius:50%;flex:none;position:relative;border:1.5px solid var(--line)}
+  .donut{width:128px;height:128px;border-radius:50%;flex:none;position:relative;border:2px solid var(--line)}
   .donut::after{content:attr(data-center);position:absolute;inset:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
   .legend{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--sub)}
   .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
   .note{margin-top:10px;font-size:12px;color:var(--sub)}
   .today-table{margin-top:10px;font-size:13px}
+  .mini-btn{
+    display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:5px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;transition:.15s;
+  }
+  .mini-btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+  .saved-box{border:2px dashed var(--green);border-radius:var(--radius);padding:14px 16px;margin-top:14px;background:#f7fdf9}
+  .saved-box .st{font-weight:900;color:var(--green-d);margin-bottom:6px}
   .toast{
     position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);
     background:var(--ink);color:#fff;padding:12px 24px;border-radius:var(--radius);font-size:14px;
@@ -114,12 +124,12 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .overlay{position:fixed;inset:0;background:rgba(17,17,17,.65);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
-  .guide{background:#fff;border:2px solid var(--ink);border-radius:var(--radius);max-width:520px;width:100%;padding:30px 30px 26px;position:relative;overflow:hidden}
-  .guide::after{content:"";position:absolute;right:-30px;top:-30px;width:80px;height:80px;background:#dcfce7;border-radius:50%}
+  .guide{background:#fff;border:2px solid var(--line);border-radius:var(--radius);max-width:520px;width:100%;padding:30px 30px 26px;position:relative;overflow:hidden}
+  .guide::after{content:"";position:absolute;right:-40px;top:-40px;width:110px;height:110px;border:2px solid var(--green);border-radius:50%}
   .guide h2{font-size:22px;font-weight:900;margin-bottom:14px}
   .guide ol{list-style:none;counter-reset:g}
   .guide li{counter-increment:g;display:flex;gap:12px;padding:11px 0;border-bottom:1.5px solid var(--line);font-size:14px;color:#374151}
-  .guide li::before{content:counter(g);background:var(--green);color:#fff;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
+  .guide li::before{content:counter(g);background:#fff;border:2px solid var(--green);color:var(--green-d);width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex:none}
   .guide .actions{display:flex;justify-content:flex-end;margin-top:18px}
   .hidden{display:none !important}
   @media (max-width:640px){
@@ -129,22 +139,39 @@
 </style>
 </head>
 <body>
+<canvas id="bg-lines"></canvas>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="1"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="4" y1="10" x2="20" y2="10"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 14h10l1-14"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 4v6h8V4"/><rect x="8" y="14" width="8" height="6"/></symbol>
+</svg>
+
 <header class="topbar">
   <div class="logo"><span class="mark"></span>饮食健康管理</div>
-  <button class="ghost-btn" id="btn-help" type="button">📖 如何使用</button>
+  <button class="ghost-btn" id="btn-help" type="button"><svg class="ic"><use href="#i-info"/></svg>如何使用</button>
 </header>
 
 <main>
   <section class="hero">
     <h1>拍照看饮食，超标早知道</h1>
     <p>选择模式与目标 → 上传一餐照片 → 点「开始计算」→ 对比标准，指出偏高项并给出建议。</p>
+    <svg class="deco" viewBox="0 0 190 190">
+      <circle class="c1" cx="95" cy="95" r="60"/>
+      <circle class="c2" cx="95" cy="95" r="38"/>
+      <line x1="95" y1="0" x2="95" y2="190" stroke="#111" stroke-width="1"/>
+      <line x1="0" y1="95" x2="190" y2="95" stroke="#111" stroke-width="1"/>
+    </svg>
   </section>
 
   <section class="card">
     <div class="step-head"><span class="step-no">1</span> 选择模式与目标</div>
     <div class="seg" id="mode-seg">
-      <button class="seg-btn active" data-mode="单餐" type="button">🥣 单餐</button>
-      <button class="seg-btn" data-mode="三餐" type="button">🗓️ 三餐</button>
+      <button class="seg-btn active" data-mode="单餐" type="button"><svg class="ic"><use href="#i-camera"/></svg>单餐</button>
+      <button class="seg-btn" data-mode="三餐" type="button"><svg class="ic"><use href="#i-calendar"/></svg>三餐</button>
     </div>
     <div class="chips" id="preset-chips"></div>
     <div class="inline-grid hidden" id="custom-box">
@@ -164,7 +191,7 @@
   <section class="card" id="card-input">
     <div class="step-head"><span class="step-no">2</span> 上传这一餐的照片</div>
     <div class="dropzone" id="dropzone">
-      <div class="big">📷</div>
+      <div class="big"><svg class="ic"><use href="#i-camera"/></svg></div>
       <div style="margin-top:6px">点击选择照片，或拖拽到此处</div>
       <div style="font-size:12px;margin-top:4px">支持 jpg / png</div>
     </div>
@@ -182,6 +209,11 @@
   <section class="card hidden" id="card-today">
     <div class="step-head"><span class="step-no">2</span> 今日三餐记录</div>
     <div id="today-body"><p class="note">加载中…</p></div>
+    <div style="margin-top:14px">
+      <button class="sec-btn" id="btn-clear" type="button"><svg class="ic"><use href="#i-refresh"/></svg>刷新（清空今日三餐）</button>
+      <button class="sec-btn" id="btn-snapshot" type="button"><svg class="ic"><use href="#i-save"/></svg>保存今日记录</button>
+    </div>
+    <div class="saved-box" id="saved-box"><div class="st">已保存记录</div><div id="saved-body" class="note">暂无保存记录</div></div>
   </section>
 
   <section class="card">
@@ -220,6 +252,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=2"></script>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>

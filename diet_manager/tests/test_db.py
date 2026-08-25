@@ -34,6 +34,33 @@ def test_store_thread_safe():
     assert not errors, errors
 
 
+def test_snapshot_save_and_latest():
+    s = Store(":memory:")
+    assert s.get_latest_snapshot() is None
+    s.save_snapshot("2026-08-25", 1500, 60, 50, 200, 100, saved_ts="2026-08-25T12:00:00")
+    snap = s.get_latest_snapshot()
+    assert snap["date"] == "2026-08-25"
+    assert snap["calories"] == 1500
+    # 更新同一天 + 新增一天：应取最新一天
+    s.save_snapshot("2026-08-25", 1600, 60, 50, 200, 100, saved_ts="2026-08-25T13:00:00")
+    s.save_snapshot("2026-08-26", 1700, 70, 50, 200, 100, saved_ts="2026-08-26T13:00:00")
+    snap2 = s.get_latest_snapshot()
+    assert snap2["date"] == "2026-08-26"
+    assert snap2["calories"] == 1700
+
+
+def test_clear_meals_keeps_others():
+    s = Store(":memory:")
+    s.add_meal("2026-08-26", "早餐", "manual", "a", 100, 1, 1, 1, 10)
+    s.add_meal("2026-08-26", "午餐", "manual", "b", 200, 2, 2, 2, 20)
+    s.add_meal("2026-08-26", "晚餐", "manual", "c", 300, 3, 3, 3, 30)
+    s.add_meal("2026-08-26", "加餐", "manual", "d", 50, 0, 0, 0, 5)
+    s.clear_meals("2026-08-26", ["早餐", "午餐", "晚餐"])
+    left = s.meals_on("2026-08-26")
+    assert len(left) == 1
+    assert left[0]["meal_type"] == "加餐"
+
+
 
 def test_add_and_list_food(store):
     fid = store.add_food("米饭", 116, 2.6, 0.3, 25.9, 100, per="100g")

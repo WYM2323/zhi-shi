@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT
 );
+CREATE TABLE IF NOT EXISTS day_snapshots (
+    date TEXT PRIMARY KEY,
+    calories REAL, protein REAL, fat REAL, carb REAL, mass REAL,
+    saved_ts TEXT NOT NULL
+);
 """
 
 
@@ -143,3 +148,34 @@ class Store:
             cur = self._conn.execute("SELECT value FROM settings WHERE key=?", (key,))
             row = cur.fetchone()
             return row["value"] if row else default
+
+    # ---- 三餐快照（保存/读取） ----
+    def save_snapshot(self, date, calories, protein, fat, carb, mass, saved_ts=None):
+        import datetime
+        saved_ts = saved_ts or datetime.datetime.now().isoformat(timespec="seconds")
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    "INSERT INTO day_snapshots(date, calories, protein, fat, carb, mass, saved_ts) "
+                    "VALUES(?,?,?,?,?,?,?) ON CONFLICT(date) DO UPDATE SET "
+                    "calories=excluded.calories, protein=excluded.protein, fat=excluded.fat, "
+                    "carb=excluded.carb, mass=excluded.mass, saved_ts=excluded.saved_ts",
+                    (date, calories, protein, fat, carb, mass, saved_ts),
+                )
+
+    def get_latest_snapshot(self):
+        with self._lock:
+            cur = self._conn.execute(
+                "SELECT * FROM day_snapshots ORDER BY saved_ts DESC, date DESC LIMIT 1")
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+    # ---- 三餐清空 ----
+    def clear_meals(self, date, meal_types):
+        ph = ",".join("?" for _ in meal_types)
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    f"DELETE FROM meal_entries WHERE date=? AND meal_type IN ({ph})",
+                    [date, *meal_types],
+                )

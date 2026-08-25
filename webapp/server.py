@@ -48,6 +48,10 @@ class RecordReq(BaseModel):
     actual: dict
 
 
+class DeleteReq(BaseModel):
+    meal_id: int
+
+
 def _today():
     return datetime.date.today().isoformat()
 
@@ -158,6 +162,36 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
                        req.actual["protein"], req.actual["fat"], req.actual["carb"],
                        req.actual.get("mass", 0))
         return {"ok": True, "message": f"已记录到今日{req.meal_type}。"}
+
+    @app.post("/api/meal/delete")
+    def meal_delete(req: DeleteReq):
+        store.delete_meal(req.meal_id)
+        return {"ok": True, "message": "已删除该记录"}
+
+    @app.post("/api/record/clear")
+    def record_clear():
+        store.clear_meals(_today(), ["早餐", "午餐", "晚餐"])
+        return {"ok": True, "message": "已清除今日三餐记录"}
+
+    @app.post("/api/snapshot/save")
+    def snapshot_save():
+        meals = store.meals_on(_today())
+        keys = ("calories", "protein", "fat", "carb")
+        totals = {k: 0.0 for k in keys}
+        mass = 0.0
+        for m in meals:
+            if m["meal_type"] in ("早餐", "午餐", "晚餐"):
+                for k in keys:
+                    totals[k] += float(m.get(k, 0) or 0)
+                mass += float(m.get("mass", 0) or 0)
+        store.save_snapshot(_today(), totals["calories"], totals["protein"],
+                            totals["fat"], totals["carb"], mass)
+        snap = store.get_latest_snapshot()
+        return {"ok": True, "message": "已保存今日三餐记录", "snapshot": snap}
+
+    @app.get("/api/snapshot/latest")
+    def snapshot_latest():
+        return {"ok": True, "snapshot": store.get_latest_snapshot()}
 
     @app.get("/api/today")
     def today():
