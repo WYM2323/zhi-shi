@@ -7,6 +7,50 @@ FAT_PCT_MAX = 30.0           # 脂肪供能比上限
 CARB_PCT_MAX = 60.0          # 碳水供能比上限
 SINGLE_MEAL_RATIO = 0.5      # 单餐热量 >= 目标 × 0.5 → 偏大
 
+# ---- 逐项对比（新版核心） ----
+NUTRITION_LABELS = [("calories", "热量(kcal)"), ("protein", "蛋白质(g)"),
+                    ("fat", "脂肪(g)"), ("carb", "碳水(g)")]
+TOLERANCE = 0.10
+ADVICE = {
+    "calories": {"high": "热量偏高：控制份量，少加餐、少甜饮。", "low": "热量偏低：注意吃饱吃够。", "normal": "热量比例合适。"},
+    "protein": {"high": "蛋白质偏高：适量即可，注意来源均衡。", "low": "蛋白质不足：可加蛋/奶/瘦肉/豆制品。", "normal": "蛋白质充足。"},
+    "fat": {"high": "脂肪偏高：减少油炸、肥肉、坚果过量。", "low": "脂肪偏低：适量补充健康脂肪。", "normal": "脂肪适量。"},
+    "carb": {"high": "碳水偏高：减少精制主食与含糖食品。", "low": "碳水偏低：补充主食保证供能。", "normal": "碳水适量。"},
+}
+
+
+def compare_metrics(actual, target):
+    """逐项对比实际摄入 vs 目标，返回每一项的状态与建议。仅供参考。"""
+    items = []
+    for key, label in NUTRITION_LABELS:
+        a = float(actual.get(key, 0) or 0)
+        t = float(target.get(key, 0) or 0)
+        if t <= 0:
+            status, advice_msg = "无标准", "请先设置目标。"
+        elif a > t * (1 + TOLERANCE):
+            status, advice_msg = "偏高 ↑", ADVICE[key]["high"]
+        elif a < t * (1 - TOLERANCE):
+            status, advice_msg = "偏低 ↓", ADVICE[key]["low"]
+        else:
+            status, advice_msg = "达标 ✓", ADVICE[key]["normal"]
+        items.append({"name": label, "target": round(t, 1), "actual": round(a, 1),
+                      "status": status, "advice": advice_msg})
+    return items
+
+
+def has_over(items):
+    return any(it["status"] == "偏高 ↑" for it in items)
+
+
+def overall_verdict(items):
+    """给一个总体结论。"""
+    if has_over(items):
+        return "有食物摄入偏高，建议针对标红的指标调整。"
+    if all(it["status"] == "达标 ✓" for it in items):
+        return "各项均在目标范围内，很棒！"
+    return "整体没有超标，但部分指标偏低，注意营养均衡。"
+
+
 
 def build_messages(summary):
     """返回 list[dict]，每项 {"level": "info"|"warning", "text": str, "tag": str}。"""
