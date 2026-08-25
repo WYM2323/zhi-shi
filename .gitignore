@@ -9,3 +9,6 @@ logs/
 .ipynb_checkpoints/
 .idea/
 .vscode/
+
+# 深度图批量实验输出（大文件，不入库）
+experiments/outputs/depth_variants/
