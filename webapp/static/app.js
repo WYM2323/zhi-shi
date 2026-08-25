@@ -1,4 +1,4 @@
-/* 饮食健康管理 · 前端逻辑 */
+/* 饮食健康管理 · 前端逻辑（手动操作流：上传 → 开始计算 → 生成报告） */
 "use strict";
 
 const $ = (sel) => document.querySelector(sel);
@@ -8,8 +8,9 @@ const state = {
   preset: "均衡",
   mealType: "午餐",
   presets: [],
-  estimate: null, // {calories, mass, fat, carb, protein}
+  estimate: null,
   file: null,
+  estimating: false,
 };
 
 async function fetchJSON(url, opts = {}) {
@@ -39,6 +40,7 @@ function renderPresets() {
   const names = [...state.presets.map((p) => p.name), "自定义"];
   names.forEach((name) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "chip" + (name === state.preset ? " active" : "");
     b.textContent = name;
     b.onclick = () => setPreset(name, b);
@@ -60,19 +62,17 @@ function setMode(mode, btn) {
   $("#card-input").classList.toggle("hidden", !single);
   $("#card-today").classList.toggle("hidden", single);
   $("#report").classList.add("hidden");
-  if (!single) {
-    loadToday();
-  }
+  if (!single) loadToday();
   updateReportReady();
 }
 
 function updateReportReady() {
   const btn = $("#btn-report");
-  const ready = state.mode === "三餐" || !!state.estimate;
+  const ready = state.mode === "三餐" || (state.estimate && !state.estimating);
   btn.disabled = !ready;
 }
 
-/* ---------- 估算 ---------- */
+/* ---------- 上传与计算（手动） ---------- */
 function setupUpload() {
   const dz = $("#dropzone");
   const input = $("#file-input");
@@ -89,32 +89,39 @@ function setupUpload() {
   };
 }
 
-async function handleFile(file) {
+function handleFile(file) {
   state.file = file;
-  const url = URL.createObjectURL(file);
-  const pv = $("#img-preview");
-  pv.src = url;
-  pv.classList.remove("hidden");
-  await estimatePhoto();
+  state.estimate = null;
+  $("#img-preview").src = URL.createObjectURL(file);
+  $("#preview-row").classList.remove("hidden");
+  $("#est-area").classList.add("hidden");
+  $("#report").classList.add("hidden");
+  const btn = $("#btn-calc");
+  btn.disabled = false;
+  btn.textContent = "开始计算";
+  toast("已选择照片，点「开始计算」");
 }
 
 async function estimatePhoto() {
-  if (!state.file) return;
-  const btn = $("#btn-est");
+  if (!state.file || state.estimating) return;
+  state.estimating = true;
+  updateReportReady();
+  const btn = $("#btn-calc");
   btn.disabled = true;
-  btn.textContent = "估算中…（首次需加载模型，约 1-2 分钟）";
+  btn.textContent = "计算中…（首次需加载模型，约 1-2 分钟）";
   try {
     const fd = new FormData();
     fd.append("file", state.file);
     const j = await fetchJSON("/api/estimate", { method: "POST", body: fd });
     state.estimate = j.result;
     renderEstimate(j.result);
-    toast("✔ 已估算完成，可生成报告");
+    toast("✔ 计算完成，可生成报告");
   } catch (e) {
     toast("✖ " + e.message);
-  } finally {
     btn.disabled = false;
-    btn.textContent = "估算这一餐";
+    btn.textContent = "开始计算";
+  } finally {
+    state.estimating = false;
     updateReportReady();
   }
 }
@@ -132,6 +139,8 @@ function renderEstimate(est) {
     .join("");
   $("#est-area").classList.remove("hidden");
   $("#report").classList.add("hidden");
+  $("#btn-calc").disabled = false;
+  $("#btn-calc").textContent = "重新计算";
 }
 
 /* ---------- 报告 ---------- */
@@ -165,6 +174,7 @@ async function genReport() {
   } finally {
     btn.disabled = false;
     btn.textContent = "生成对照报告";
+    updateReportReady();
   }
 }
 
@@ -185,7 +195,6 @@ function renderReport(j) {
   v.textContent = j.verdict + (j.note ? "　" + j.note : "");
   v.classList.toggle("good", !hasHigh);
 
-  // 供能比 donut（按实际摄入的能量）
   const g = {};
   j.items.forEach((it) => {
     if (it.name === "蛋白质(g)") g.p = it.actual * 4;
@@ -197,12 +206,11 @@ function renderReport(j) {
     const pp = ((g.p / tot) * 100).toFixed(1);
     const fp = ((g.f / tot) * 100).toFixed(1);
     const cp = ((g.c / tot) * 100).toFixed(1);
-    const bg = `conic-gradient(#2563eb 0 ${pp}%, #d97706 ${pp}% ${Number(pp) + Number(fp)}%, #16a34a ${Number(pp) + Number(fp)}% 100%)`;
-    $("#donut").style.background = bg;
+    $("#donut").style.background = `conic-gradient(#1a73e8 0 ${pp}%, #f59e0b ${pp}% ${Number(pp) + Number(fp)}%, #0f9d58 ${Number(pp) + Number(fp)}% 100%)`;
     $("#legend").innerHTML = `
-      <span><span class="dot" style="background:#2563eb"></span>蛋白质 ${pp}%</span>
-      <span><span class="dot" style="background:#d97706"></span>脂肪 ${fp}%</span>
-      <span><span class="dot" style="background:#16a34a"></span>碳水 ${cp}%</span>`;
+      <span><span class="dot" style="background:#1a73e8"></span>蛋白质 ${pp}%</span>
+      <span><span class="dot" style="background:#f59e0b"></span>脂肪 ${fp}%</span>
+      <span><span class="dot" style="background:#0f9d58"></span>碳水 ${cp}%</span>`;
   } else {
     $("#donut").style.background = "#e5e7eb";
     $("#legend").innerHTML = "<span>暂无数据</span>";
@@ -220,10 +228,8 @@ function recordMeal() {
     body: JSON.stringify({ meal_type: state.mealType, actual: state.estimate }),
   })
     .then((j) => {
-      if (j.ok) {
-        toast("✔ " + j.message);
-        loadToday();
-      } else toast("✖ " + j.message);
+      if (j.ok) { toast("✔ " + j.message); loadToday(); }
+      else toast("✖ " + j.message);
     })
     .catch((e) => toast("✖ " + e.message));
 }
@@ -243,7 +249,7 @@ async function loadToday() {
       html += `<tr><td><b>${mt}</b></td><td>${t.calories.toFixed(0)} kcal</td><td>${t.protein.toFixed(1)}g</td><td>${t.fat.toFixed(1)}g</td><td>${t.carb.toFixed(1)}g</td></tr>`;
     });
     html += "</tbody></table>";
-    if (!any) html = '<p class="note">今天还没有记录 —— 切换到「单餐」模式，估算并“记录到今日”即可。</p>';
+    if (!any) html = '<p class="note">今天还没有记录 —— 切换到「单餐」模式，计算并“记录到今日”即可。</p>';
     $("#today-body").innerHTML = html;
   } catch (e) {
     $("#today-body").innerHTML = `<p class="note">加载失败：${e.message}</p>`;
@@ -253,9 +259,7 @@ async function loadToday() {
 /* ---------- 新手引导 ---------- */
 function setupGuide() {
   const overlay = $("#guide-overlay");
-  if (!localStorage.getItem("diet_guide_seen")) {
-    overlay.classList.remove("hidden");
-  }
+  if (!localStorage.getItem("diet_guide_seen")) overlay.classList.remove("hidden");
   $("#btn-guide-close").onclick = () => {
     overlay.classList.add("hidden");
     localStorage.setItem("diet_guide_seen", "1");
@@ -267,24 +271,32 @@ function setupGuide() {
 async function init() {
   setupUpload();
   setupGuide();
-  $("#btn-est").onclick = estimatePhoto;
+  $("#btn-calc").onclick = estimatePhoto;
   $("#btn-report").onclick = genReport;
   $("#btn-record").onclick = recordMeal;
   $("#btn-reset").onclick = () => {
     state.estimate = null;
     $("#report").classList.add("hidden");
     $("#est-area").classList.add("hidden");
-    updateReportReady();
+    $("#preview-row").classList.add("hidden");
+    $("#btn-calc").textContent = "开始计算";
     toast("已重置，可重新上传");
+    updateReportReady();
   };
-  $("#meal-chips").querySelectorAll(".chip").forEach((c) => {
-    c.onclick = () => {
-      state.mealType = c.dataset.meal;
-      $("#meal-chips .chip").forEach((x) => x.classList.toggle("active", x === c));
-    };
+
+  // 餐次切换：事件委托，稳
+  $("#meal-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    state.mealType = chip.dataset.meal;
+    document.querySelectorAll("#meal-chips .chip").forEach((x) => x.classList.toggle("active", x === chip));
+    toast("餐次：已切换为 " + state.mealType);
   });
-  $("#mode-seg").querySelectorAll(".seg-btn").forEach((b) => {
-    b.onclick = () => setMode(b.dataset.mode, b);
+  // 模式切换
+  $("#mode-seg").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg-btn");
+    if (!b) return;
+    setMode(b.dataset.mode, b);
   });
 
   try {

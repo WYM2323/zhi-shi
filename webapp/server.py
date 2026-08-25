@@ -103,23 +103,25 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
     @app.post("/api/estimate")
     def estimate(file: UploadFile = File(...)):
         suffix = os.path.splitext(file.filename or "img.jpg")[1] or ".jpg"
-        tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
-        tmp.close()
+        tmp_path = None
         try:
-            tmp.write(file.file.read())
-            tmp.close()
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+                tmp.write(file.file.read())
+                tmp_path = tmp.name
         except Exception:
-            tmp.close()
+            tmp_path = None
+        if not tmp_path:
+            raise HTTPException(status_code=500, detail="保存上传图片失败")
         try:
             with _infer_lock:
                 models = get_models()
-                est = estimate_from_image(tmp.name, models, device, depth_ckpt)
+                est = estimate_from_image(tmp_path, models, device, depth_ckpt)
             return {"ok": True, "result": est}
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=500, detail=f"估算失败：{e}")
         finally:
             try:
-                os.remove(tmp.name)
+                os.remove(tmp_path)
             except OSError:
                 pass
 
