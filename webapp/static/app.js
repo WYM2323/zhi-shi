@@ -33,7 +33,7 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-/* ---------- 背景线条动画（一小撮跟随鼠标变化的线条） ---------- */
+/* ---------- 背景线条动画：全屏交织网络 + 闪动，鼠标作节点 ---------- */
 function setupBgLines() {
   const cv = document.getElementById("bg-lines");
   const ctx = cv.getContext("2d");
@@ -45,42 +45,79 @@ function setupBgLines() {
   resize();
   window.addEventListener("resize", resize);
 
-  const target = { x: W / 2, y: H / 2 };
-  const cur = { x: W / 2, y: H / 2 };
-  document.addEventListener("mousemove", (e) => {
-    target.x = e.clientX;
-    target.y = e.clientY;
-  });
-
-  const LINES = [];
-  const N = 8;
+  const N = 60;                      // 粒子数量
+  const MAX = 150;                   // 粒子间最大连线距离
+  const LINK_MAX = 110;              // 鼠标最大连线距离
+  const parts = [];
   for (let i = 0; i < N; i++) {
-    LINES.push({
-      base: (i / N) * Math.PI * 2,
-      len: 26 + Math.random() * 26,
-      off: 8 + (i % 3) * 7,
+    parts.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
       phase: Math.random() * Math.PI * 2,
-      speed: 0.4 + Math.random() * 0.8,
-      amp: 8 + Math.random() * 12,
+      speed: 0.6 + Math.random() * 1.4,
+      green: Math.random() < 0.25,   // 部分线条用绿色点缀，交织时更醒目
     });
   }
+  const mouse = { x: -9999, y: -9999 };
+  document.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener("mouseleave", () => { mouse.x = -9999; mouse.y = -9999; });
 
   function tick(t) {
-    cur.x += (target.x - cur.x) * 0.06;
-    cur.y += (target.y - cur.y) * 0.06;
     ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(17,17,17,0.32)";
-    ctx.lineWidth = 1.2;
-    for (const L of LINES) {
-      const a = L.base + Math.sin(t * 0.001 * L.speed + L.phase) * 0.6;
-      const len = L.len + Math.sin(t * 0.0012 + L.phase) * L.amp;
-      const cx = cur.x + Math.cos(L.base) * L.off;
-      const cy = cur.y + Math.sin(L.base) * L.off;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-      ctx.stroke();
+    const time = t * 0.001;
+
+    // 粒子缓慢漂移，越界回绕
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+      if (p.y < -20) p.y = H + 20; else if (p.y > H + 20) p.y = -20;
     }
+
+    // 粒子间连线：距离越近越亮，透明度随时间闪动（交织 + 忽明忽暗）
+    ctx.lineWidth = 1;
+    for (let i = 0; i < N; i++) {
+      const a = parts[i];
+      const twA = 0.5 + 0.5 * Math.sin(time * a.speed + a.phase);
+      for (let j = i + 1; j < N; j++) {
+        const b = parts[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > MAX * MAX) continue;
+        const d = Math.sqrt(d2);
+        const twJ = 0.5 + 0.5 * Math.sin(time * (a.speed + b.speed) * 0.5 + (a.phase + b.phase) * 0.5);
+        const alpha = (1 - d / MAX) * 0.5 * (0.35 + 0.65 * twA * twJ);
+        ctx.strokeStyle = (a.green || b.green)
+          ? `rgba(15,157,88,${alpha.toFixed(3)})`
+          : `rgba(17,17,17,${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+
+    // 鼠标作为节点：与附近粒子连线并闪动
+    if (mouse.x > -1000) {
+      for (const p of parts) {
+        const dx = p.x - mouse.x, dy = p.y - mouse.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > LINK_MAX * LINK_MAX) continue;
+        const d = Math.sqrt(d2);
+        const alpha = (1 - d / LINK_MAX) * 0.65 * (0.5 + 0.5 * Math.sin(time * p.speed + p.phase));
+        ctx.strokeStyle = `rgba(15,157,88,${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(15,157,88,0.95)";
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
