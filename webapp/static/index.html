@@ -31,9 +31,13 @@
   canvas#bg-lines{position:fixed;inset:0;z-index:0;pointer-events:none}
   .topbar{
     position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
-    padding:16px 6vw;background:var(--card);
-    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
-    border-bottom:1px solid var(--cardline);
+    padding:16px 6vw;background:linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.10) 100%);
+    backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);
+    border-bottom:1px solid rgba(255,255,255,.6);
+  }
+  html.night .topbar{
+    background:linear-gradient(135deg, rgba(150,170,210,.08) 0%, rgba(16,20,30,.30) 100%);
+    border-bottom-color:rgba(255,255,255,.15);
   }
   .logo{font-size:20px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:10px}
   .logo .mark{width:22px;height:22px;border:2px solid var(--ink);border-radius:6px;position:relative}
@@ -47,17 +51,18 @@
   .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
   main{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 20px 64px}
   .hero{
-    position:relative;border:1px solid rgba(255,255,255,.55);border-radius:var(--radius);
+    position:relative;border:1px solid rgba(255,255,255,.60);border-radius:var(--radius);
     padding:30px 26px;margin:18px 0 6px;overflow:hidden;
-    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.16) 100%);
-    backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);
-    box-shadow:0 10px 34px rgba(17,17,17,.08), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.15);
+    background:linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.10) 100%);
+    backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);
+    box-shadow:0 10px 34px rgba(17,17,17,.06), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.2);
     transition:.3s;
   }
   html.night .hero{
-    background:linear-gradient(135deg, rgba(42,50,64,.5) 0%, rgba(14,17,23,.28) 100%);
-    border-color:rgba(255,255,255,.12);
-    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
+    background:linear-gradient(135deg, rgba(150,170,210,.08) 0%, rgba(16,20,30,.30) 100%);
+    border-color:rgba(255,255,255,.15);
+    backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);
+    box-shadow:0 10px 34px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(255,255,255,.05);
   }
   .hero h1{font-size:32px;font-weight:900;letter-spacing:.5px}
   .hero p{color:var(--sub);margin-top:10px;font-size:15px;max-width:520px}
@@ -73,17 +78,18 @@
   html.night .hero .deco .tick{stroke:rgba(34,211,238,.6)}
   html.night .hero .deco .bowl{stroke:rgba(255,255,255,.25)}
   .card{
-    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.16) 100%);
-    border:1px solid rgba(255,255,255,.55);border-radius:var(--radius);
+    background:linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.10) 100%);
+    border:1px solid rgba(255,255,255,.60);border-radius:var(--radius);
     padding:22px 26px;margin-top:16px;position:relative;
-    backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);
-    box-shadow:0 10px 34px rgba(17,17,17,.08), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.15);
+    backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);
+    box-shadow:0 10px 34px rgba(17,17,17,.06), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.2);
     transition:background .3s,border-color .3s;
   }
   html.night .card{
-    background:linear-gradient(135deg, rgba(42,50,64,.5) 0%, rgba(14,17,23,.28) 100%);
-    border-color:rgba(255,255,255,.12);
-    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
+    background:linear-gradient(135deg, rgba(150,170,210,.08) 0%, rgba(16,20,30,.30) 100%);
+    border-color:rgba(255,255,255,.15);
+    backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);
+    box-shadow:0 10px 34px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(255,255,255,.05);
   }
   .step-head{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;margin-bottom:16px}
   .step-no{
