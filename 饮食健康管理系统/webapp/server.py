@@ -25,7 +25,8 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from diet_manager.db import Store
-from diet_manager import goals, advice
+from diet_manager import goals, advice, food_match
+from diet_manager import food_db as food_db_mod
 from diet_manager.estimator import build_models, estimate_from_image
 
 DEFAULT_CKPT = "vendor/weights/omnifood8k/ckpt_best.pth"
@@ -94,6 +95,8 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
     device = device or os.environ.get("DIET_DEVICE", "cuda:0")
 
     store = Store(db_path)
+    if not store.list_foods():
+        food_db_mod.seed(store)   # 首次启动播种常见食物库（供匹配回退使用）
     _models = {}
     _infer_lock = threading.Lock()
 
@@ -138,7 +141,6 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
             with _infer_lock:
                 models = get_models()
                 est = estimate_from_image(tmp_path, models, device, depth_ckpt)
-            return {"ok": True, "result": est}
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=500, detail=f"估算失败：{e}")
         finally:
@@ -146,6 +148,20 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+        # 食物库候选匹配 + 低置信度提示（域外照片/单食材）。默认保留模型结果，
+        # 候选以“可点选 chips”形式返回，用户点选后才按食物库计。
+        foods = store.list_foods()
+        matches = food_match.match_candidates(est, foods)
+        hint = None
+        if matches:
+            names = " / ".join(f"{m['name']}×{m['servings']}份" for m in matches)
+            hint = (f"模型估算约 {est['calories']:.0f} kcal；这张图与以下食物相近：{names} —— "
+                    "若是其中之一，点选将按食物库计（更准）；不选则保留模型值。")
+        elif food_match.low_confidence(est, foods):
+            hint = ("该照片与训练数据差异较大，数值仅供参考；若是单种食材，"
+                    "建议改用食物库录入。")
+        return {"ok": True, "result": est, "model_result": est, "matches": matches, "hint": hint}
 
     @app.post("/api/report")
     def report(req: ReportReq):

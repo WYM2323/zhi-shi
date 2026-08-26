@@ -9,6 +9,7 @@ const state = {
   mealType: "午餐",
   presets: [],
   estimate: null,
+  model_result: null,
   file: null,
   estimating: false,
   date: null,
@@ -235,7 +236,8 @@ async function estimatePhoto() {
     fd.append("file", state.file);
     const j = await fetchJSON("/api/estimate", { method: "POST", body: fd });
     state.estimate = j.result;
-    renderEstimate(j.result);
+    state.model_result = j.model_result || j.result;
+    renderEstimate(j.result, j);
     toast("✔ 计算完成，可生成报告");
   } catch (e) {
     toast("✖ " + e.message);
@@ -247,7 +249,7 @@ async function estimatePhoto() {
   }
 }
 
-function renderEstimate(est) {
+function renderEstValues(est) {
   const items = [
     ["热量", est.calories.toFixed(0), "kcal"],
     ["蛋白质", est.protein.toFixed(1), "g"],
@@ -258,11 +260,49 @@ function renderEstimate(est) {
   $("#est-grid").innerHTML = items
     .map(([k, v, u]) => `<div class="est-item"><div class="v">${v}</div><div class="k">${k} (${u})</div></div>`)
     .join("");
+}
+
+function renderEstimate(est, meta) {
+  renderEstValues(est);
   $("#est-area").classList.remove("hidden");
   $("#record-wrap-input").classList.remove("hidden");
   $("#report").classList.add("hidden");
   $("#btn-calc").disabled = false;
   $("#btn-calc").textContent = "重新计算";
+
+  // 食物库候选点选 + 低置信度提示
+  const chipsEl = $("#match-chips");
+  const hintEl = $("#est-hint");
+  const revertBtn = $("#btn-use-model");
+  const ms = (meta && meta.matches) || [];
+  revertBtn.classList.add("hidden");
+  if (ms.length) {
+    chipsEl.innerHTML = ms.map((m, i) =>
+      `<button class="chip" type="button" data-mi="${i}">`
+      + `${m.name} ×${m.servings}份</button>`).join("");
+    chipsEl.classList.remove("hidden");
+    chipsEl.querySelectorAll("[data-mi]").forEach((b) => {
+      b.onclick = () => {
+        const m = ms[parseInt(b.dataset.mi, 10)];
+        state.estimate = m.values;
+        renderEstValues(m.values);
+        chipsEl.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+        $("#btn-use-model").classList.remove("hidden");
+        toast("已按食物库计：" + m.name);
+        updateReportReady();
+      };
+    });
+  } else {
+    chipsEl.classList.add("hidden");
+  }
+
+  if (meta && meta.hint) {
+    hintEl.textContent = (ms.length ? "🔍 " : "⚠️ ") + meta.hint;
+    hintEl.classList.toggle("warn", ms.length === 0);
+    hintEl.classList.remove("hidden");
+  } else {
+    hintEl.classList.add("hidden");
+  }
 }
 
 /* ---------- 报告 ---------- */
@@ -464,6 +504,19 @@ async function init() {
   $("#btn-calc").onclick = estimatePhoto;
   $("#btn-report").onclick = genReport;
   $("#btn-record-now").onclick = recordMeal;
+  $("#btn-use-model").onclick = () => {
+    if (!state.model_result) return;
+    state.estimate = state.model_result;
+    renderEstValues(state.estimate);
+    $("#match-chips").classList.add("hidden");
+    const h = $("#est-hint");
+    h.textContent = "已改用模型原始估算结果（食物库候选放弃）";
+    h.classList.remove("warn");
+    h.classList.remove("hidden");
+    $("#btn-use-model").classList.add("hidden");
+    updateReportReady();
+    toast("已改用模型估算");
+  };
   $("#btn-clear").onclick = clearToday;
   $("#btn-snapshot").onclick = saveSnapshot;
   $("#btn-reset").onclick = () => {

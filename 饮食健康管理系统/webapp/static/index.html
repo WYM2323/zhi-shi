@@ -189,6 +189,7 @@
   .legend{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--sub)}
   .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
   .note{margin-top:10px;font-size:12px;color:var(--sub)}
+  .note.warn{color:var(--amber)}
   .today-table{margin-top:10px;font-size:13px}
   .mini-btn{
     display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--cardline);background:transparent;color:var(--ink);
@@ -314,8 +315,11 @@
     </div>
     <div id="est-area" class="hidden">
       <div class="est-grid" id="est-grid"></div>
-      <div id="record-wrap-input" class="hidden" style="margin-top:14px">
+      <div id="match-chips" class="chips hidden" style="margin-top:10px"></div>
+      <div id="record-wrap-input" class="hidden" style="margin-top:6px">
         <button class="sec-btn" id="btn-record-now" type="button"><svg class="ic"><use href="#i-save"/></svg>记录到今日</button>
+        <button class="sec-btn hidden" id="btn-use-model" type="button">改用模型结果</button>
+        <div id="est-hint" class="note hidden"></div>
       </div>
     </div>
   </section>

@@ -11,8 +11,19 @@ ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-DEFAULT_CKPT = "vendor/weights/omnifood8k/ckpt_best.pth"
-DEFAULT_DEPTH_CKPT = "vendor/weights/depth_anything/depth_anything_v2_vitl.pth"
+# vendor 定位：应用目录下的 vendor，回退到上一级（与复现项目共用权重/模型代码）
+VENDOR = os.path.join(ROOT, "vendor")
+if not os.path.isdir(VENDOR):
+    parent_vendor = os.path.join(ROOT, "..", "vendor")
+    if os.path.isdir(parent_vendor):
+        VENDOR = os.path.abspath(parent_vendor)
+for _sub in ("OmniFood8K-food", "Depth-Anything-V2"):
+    _p = os.path.join(VENDOR, _sub)
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
+
+DEFAULT_CKPT = os.path.join(VENDOR, "weights", "omnifood8k", "ckpt_best.pth")
+DEFAULT_DEPTH_CKPT = os.path.join(VENDOR, "weights", "depth_anything", "depth_anything_v2_vitl.pth")
 
 
 def _load_demo():
