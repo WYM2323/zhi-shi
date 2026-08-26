@@ -23,17 +23,28 @@ else:
 os.chdir(ROOT)  # 让相对路径（data/、vendor/）始终基于根目录
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
-# 显式加入 vendor 代码目录（打包后不再依赖 site-packages 里的 .pth）
-for _sub in ("vendor/OmniFood8K-food", "vendor/Depth-Anything-V2"):
-    _p = os.path.join(ROOT, _sub)
+
+# vendor 位置：应用目录下的 vendor，回退到上一级（与复现项目共用权重/模型代码）
+VENDOR = os.path.join(ROOT, "vendor")
+if not os.path.isdir(VENDOR):
+    parent_vendor = os.path.join(ROOT, "..", "vendor")
+    if os.path.isdir(parent_vendor):
+        VENDOR = os.path.abspath(parent_vendor)
+# 显式加入 vendor 代码目录（不再依赖 site-packages 里的 .pth）
+for _sub in ("OmniFood8K-food", "Depth-Anything-V2"):
+    _p = os.path.join(VENDOR, _sub)
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
+# 让权重路径对 server/estimator 生效
+os.environ.setdefault("DIET_CKPT", os.path.join(VENDOR, "weights", "omnifood8k", "ckpt_best.pth"))
+os.environ.setdefault("DIET_DEPTH_CKPT",
+                      os.path.join(VENDOR, "weights", "depth_anything", "depth_anything_v2_vitl.pth"))
 
 REQUIRED_MODULES = ["fastapi", "uvicorn", "torch", "transformers",
                     "timm", "pytorch_wavelets", "cv2", "PIL"]
 WEIGHTS = [
-    "vendor/weights/omnifood8k/ckpt_best.pth",
-    "vendor/weights/depth_anything/depth_anything_v2_vitl.pth",
+    os.path.join(VENDOR, "weights", "omnifood8k", "ckpt_best.pth"),
+    os.path.join(VENDOR, "weights", "depth_anything", "depth_anything_v2_vitl.pth"),
 ]
 
 
