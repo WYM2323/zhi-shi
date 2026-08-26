@@ -12,17 +12,25 @@ import os
 import socket
 import sys
 import threading
-import time
 import webbrowser
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-os.chdir(ROOT)  # 让相对路径（data/、vendor/）始终基于项目根目录
+# 冻结模式（PyInstaller exe）下：根目录 = exe 所在目录（vendor/、data/ 都放它旁边）
+IFROZEN = getattr(sys, "frozen", False)
+if IFROZEN:
+    ROOT = os.path.dirname(sys.executable)
+else:
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)  # 让相对路径（data/、vendor/）始终基于根目录
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+# 显式加入 vendor 代码目录（打包后不再依赖 site-packages 里的 .pth）
+for _sub in ("vendor/OmniFood8K-food", "vendor/Depth-Anything-V2"):
+    _p = os.path.join(ROOT, _sub)
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
 
 REQUIRED_MODULES = ["fastapi", "uvicorn", "torch", "transformers",
-                    "timm", "pytorch_wavelets", "open3d", "cv2", "PIL"]
+                    "timm", "pytorch_wavelets", "cv2", "PIL"]
 WEIGHTS = [
     "vendor/weights/omnifood8k/ckpt_best.pth",
     "vendor/weights/depth_anything/depth_anything_v2_vitl.pth",
@@ -47,7 +55,8 @@ def _importable(name):
     try:
         __import__(name)
         return True
-    except Exception:
+    except Exception as e:  # noqa: BLE001
+        print(f"    [诊断] import {name} 失败: {type(e).__name__}: {e}")
         return False
 
 
