@@ -65,7 +65,11 @@ def predict_file(rgb_path, depth_path, models, device="cpu"):
 
 
 def make_depth(rgb_path, out_path, depth_ckpt, device="cpu", encoder="vitl"):
-    """用 Depth-Anything-V2 为任意 RGB 图生成深度图（灰色→三通道）。"""
+    """用 Depth-Anything-V2 为任意 RGB 图生成深度图（官方 Spectral_r 配色→BGR 保存）。
+
+    配色对齐官方 run.py（matplotlib Spectral_r）：训练/评估口径一致，精度更高
+    （详见 notes/06-depth-preproc.md：完整测试集 Calories PMAE 9.98%→8.46%）。
+    """
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                     "vendor", "Depth-Anything-V2"))
     import cv2
@@ -80,10 +84,12 @@ def make_depth(rgb_path, out_path, depth_ckpt, device="cpu", encoder="vitl"):
     model = DepthAnythingV2(**configs[encoder]).to(device).eval()
     model.load_state_dict(torch.load(depth_ckpt, map_location="cpu"))
     raw = model.infer_image(cv2.imread(rgb_path), input_size=518)
-    raw = (raw - raw.min()) / (raw.max() - raw.min() + 1e-8)
-    gray = (raw * 255).astype(np.uint8)
-    color = cv2.applyColorMap(gray, cv2.COLORMAP_INFERNO)
-    cv2.imwrite(out_path, color)
+    raw = (raw - raw.min()) / (raw.max() - raw.min()) * 255.0
+    depth = raw.astype(np.uint8)
+    import matplotlib
+    cmap = matplotlib.colormaps.get_cmap("Spectral_r")
+    depth = (cmap(depth)[:, :, :3] * 255)[:, :, ::-1].astype(np.uint8)  # RGB→BGR 保存
+    cv2.imwrite(out_path, depth)
     return out_path
 
 
