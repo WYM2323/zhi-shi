@@ -508,9 +508,11 @@ async function init() {
     if (!state.model_result) return;
     state.estimate = state.model_result;
     renderEstValues(state.estimate);
-    $("#match-chips").classList.add("hidden");
+    // 候选 chips 保留显示（取消高亮），可随时再点选
+    const chipsEl = $("#match-chips");
+    chipsEl.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
     const h = $("#est-hint");
-    h.textContent = "已改用模型原始估算结果（食物库候选放弃）";
+    h.textContent = "已改用模型原始估算结果（可在上方候选里重新点选食材）";
     h.classList.remove("warn");
     h.classList.remove("hidden");
     $("#btn-use-model").classList.add("hidden");
