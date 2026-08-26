@@ -93,12 +93,38 @@ def main():
     print("=" * 46)
 
     if not args.no_browser:
-        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+        threading.Thread(target=_open_browser_when_ready, args=(url, args.host, port),
+                         daemon=True).start()
 
     try:
         uvicorn.run(app, host=args.host, port=port, log_level="warning")
     except KeyboardInterrupt:
         print("\n已停止。")
+
+
+def _open_browser_when_ready(url, host, port):
+    """等服务端口就绪后打开默认浏览器；失败时兜底并给出提示。"""
+    import time
+    for _ in range(40):  # 最多约 20 秒
+        try:
+            with socket.create_connection((host, port), timeout=0.5):
+                break
+        except OSError:
+            time.sleep(0.5)
+    opened = False
+    try:
+        opened = webbrowser.open(url)
+    except Exception:  # noqa: BLE001
+        opened = False
+    if not opened:
+        try:
+            if hasattr(os, "startfile"):     # Windows：最可靠的方式
+                os.startfile(url)
+                opened = True
+        except Exception:  # noqa: BLE001
+            opened = False
+    if not opened:
+        print(f"[提示] 未能自动打开浏览器，请手动访问: {url}")
 
 
 if __name__ == "__main__":
