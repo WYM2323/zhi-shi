@@ -215,6 +215,7 @@ function handleFile(file) {
   $("#img-preview").src = URL.createObjectURL(file);
   $("#preview-row").classList.remove("hidden");
   $("#est-area").classList.add("hidden");
+  $("#record-wrap-input").classList.add("hidden");
   $("#report").classList.add("hidden");
   const btn = $("#btn-calc");
   btn.disabled = false;
@@ -258,6 +259,7 @@ function renderEstimate(est) {
     .map(([k, v, u]) => `<div class="est-item"><div class="v">${v}</div><div class="k">${k} (${u})</div></div>`)
     .join("");
   $("#est-area").classList.remove("hidden");
+  $("#record-wrap-input").classList.remove("hidden");
   $("#report").classList.add("hidden");
   $("#btn-calc").disabled = false;
   $("#btn-calc").textContent = "重新计算";
@@ -337,7 +339,7 @@ function renderReport(j) {
     $("#legend").innerHTML = "<span>暂无数据</span>";
   }
 
-  $("#record-wrap").classList.toggle("hidden", state.mode !== "单餐");
+  $("#record-wrap-input").classList.remove("hidden");
   $("#report").classList.remove("hidden");
 }
 
@@ -461,13 +463,14 @@ async function init() {
   setupGuide();
   $("#btn-calc").onclick = estimatePhoto;
   $("#btn-report").onclick = genReport;
-  $("#btn-record").onclick = recordMeal;
+  $("#btn-record-now").onclick = recordMeal;
   $("#btn-clear").onclick = clearToday;
   $("#btn-snapshot").onclick = saveSnapshot;
   $("#btn-reset").onclick = () => {
     state.estimate = null;
     $("#report").classList.add("hidden");
     $("#est-area").classList.add("hidden");
+    $("#record-wrap-input").classList.add("hidden");
     $("#preview-row").classList.add("hidden");
     $("#btn-calc").textContent = "开始计算";
     toast("已重置，可重新上传");

@@ -47,14 +47,21 @@
   .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
   main{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 20px 64px}
   .hero{
-    position:relative;border:1px solid var(--cardline);border-radius:var(--radius);
-    padding:30px 26px;margin:18px 0 6px;overflow:hidden;background:var(--card);
-    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
-    box-shadow:0 8px 28px rgba(17,17,17,.05);transition:.3s;
+    position:relative;border:1px solid rgba(255,255,255,.55);border-radius:var(--radius);
+    padding:30px 26px;margin:18px 0 6px;overflow:hidden;
+    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.16) 100%);
+    backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);
+    box-shadow:0 10px 34px rgba(17,17,17,.08), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.15);
+    transition:.3s;
+  }
+  html.night .hero{
+    background:linear-gradient(135deg, rgba(42,50,64,.5) 0%, rgba(14,17,23,.28) 100%);
+    border-color:rgba(255,255,255,.12);
+    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
   }
   .hero h1{font-size:32px;font-weight:900;letter-spacing:.5px}
   .hero p{color:var(--sub);margin-top:10px;font-size:15px;max-width:520px}
-  .hero .deco{position:absolute;right:-14px;top:24px;width:200px;height:160px;pointer-events:none}
+  .hero .deco{position:absolute;right:6px;top:20px;width:190px;height:150px;pointer-events:none}
   .hero .deco .ax{stroke:var(--ink);stroke-width:1.3}
   .hero .deco .tick{stroke:var(--ring);stroke-width:1.3}
   .hero .deco .line{fill:none;stroke:var(--ring);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -66,10 +73,17 @@
   html.night .hero .deco .tick{stroke:rgba(34,211,238,.6)}
   html.night .hero .deco .bowl{stroke:rgba(255,255,255,.25)}
   .card{
-    background:var(--card);border:1px solid var(--cardline);border-radius:var(--radius);
+    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.16) 100%);
+    border:1px solid rgba(255,255,255,.55);border-radius:var(--radius);
     padding:22px 26px;margin-top:16px;position:relative;
-    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
-    box-shadow:0 8px 28px rgba(17,17,17,.05);transition:background .3s,border-color .3s;
+    backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);
+    box-shadow:0 10px 34px rgba(17,17,17,.08), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.15);
+    transition:background .3s,border-color .3s;
+  }
+  html.night .card{
+    background:linear-gradient(135deg, rgba(42,50,64,.5) 0%, rgba(14,17,23,.28) 100%);
+    border-color:rgba(255,255,255,.12);
+    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
   }
   .step-head{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;margin-bottom:16px}
   .step-no{
@@ -220,17 +234,17 @@
   <section class="hero">
     <h1>拍照看饮食，超标早知道</h1>
     <p>选择模式与目标 → 上传一餐照片 → 点「开始计算」→ 对比标准，指出偏高项并给出建议。</p>
-    <svg class="deco" viewBox="0 0 200 160">
-      <line class="ax" x1="16" y1="138" x2="192" y2="138"/>
-      <line class="ax" x1="16" y1="20" x2="16" y2="138"/>
-      <line class="tick" x1="52" y1="138" x2="52" y2="130"/>
-      <line class="tick" x1="88" y1="138" x2="88" y2="130"/>
-      <line class="tick" x1="124" y1="138" x2="124" y2="130"/>
-      <line class="tick" x1="160" y1="138" x2="160" y2="130"/>
-      <line class="tick" x1="16" y1="99" x2="24" y2="99"/>
-      <line class="tick" x1="16" y1="60" x2="24" y2="60"/>
-      <polyline class="line" points="30,120 62,98 94,112 122,72 152,80 182,40"/>
-      <circle class="dot" cx="182" cy="40" r="4"/>
+    <svg class="deco" viewBox="0 0 190 150">
+      <line class="ax" x1="10" y1="128" x2="184" y2="128"/>
+      <line class="ax" x1="10" y1="12" x2="10" y2="128"/>
+      <line class="tick" x1="48" y1="128" x2="48" y2="120"/>
+      <line class="tick" x1="86" y1="128" x2="86" y2="120"/>
+      <line class="tick" x1="124" y1="128" x2="124" y2="120"/>
+      <line class="tick" x1="162" y1="128" x2="162" y2="120"/>
+      <line class="tick" x1="10" y1="90" x2="18" y2="90"/>
+      <line class="tick" x1="10" y1="52" x2="18" y2="52"/>
+      <polyline class="line" points="22,112 54,92 86,104 114,66 142,74 176,36"/>
+      <circle class="dot" cx="176" cy="36" r="4"/>
     </svg>
   </section>
 
@@ -279,7 +293,13 @@
         <div class="note">（首次计算需加载模型，约 1-2 分钟）</div>
       </div>
     </div>
-    <div id="est-area" class="hidden"><div class="est-grid" id="est-grid"></div></div>
+    <div id="est-area" class="hidden">
+      <div class="est-grid" id="est-grid"></div>
+      <div id="record-wrap-input" class="hidden" style="margin-top:14px">
+        <button class="sec-btn" id="btn-record-now" type="button"><svg class="ic"><use href="#i-save"/></svg>记录到今日</button>
+        <span class="note">估算完即可保存，无需先生成报告</span>
+      </div>
+    </div>
   </section>
 
   <section class="card hidden" id="card-today">
@@ -306,8 +326,7 @@
         <div class="donut" id="donut" data-center="供能比"></div>
         <div class="legend" id="legend"></div>
       </div>
-      <div id="record-wrap" style="margin-top:18px">
-        <button class="primary" id="btn-record" type="button">记录到今日</button>
+      <div style="margin-top:18px">
         <button class="sec-btn" id="btn-reset" type="button">重新录入</button>
       </div>
       <div class="note">* 健康建议仅供参考，不作为医学依据。</div>
@@ -328,6 +347,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=5"></script>
+<script src="/static/app.js?v=6"></script>
 </body>
 </html>
