@@ -8,7 +8,6 @@ torchvision
 transformers
 timm
 pytorch_wavelets
-open3d
 opencv-python
 pillow
 numpy
