@@ -1,0 +1,14 @@
+# 饮食健康管理（智食）· 运行时依赖
+# 说明：torch 需 CUDA 12.8（RTX 50 系）版本，安装示例：
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+fastapi
+uvicorn
+torch
+torchvision
+transformers
+timm
+pytorch_wavelets
+open3d
+opencv-python
+pillow
+numpy
