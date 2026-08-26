@@ -33,7 +33,10 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-/* ---------- 背景线条动画：全屏交织网络 + 闪动，鼠标作节点 ---------- */
+/* ---------- 背景线条动画：全屏交织网络 + 闪动；夜间=霓虹护眼配色 ---------- */
+function isNight() { return document.documentElement.classList.contains("night"); }
+const NEON = ["#22d3ee", "#f472b6", "#a78bfa", "#34d399", "#fbbf24"];
+
 function setupBgLines() {
   const cv = document.getElementById("bg-lines");
   const ctx = cv.getContext("2d");
@@ -57,7 +60,8 @@ function setupBgLines() {
       vy: (Math.random() - 0.5) * 0.3,
       phase: Math.random() * Math.PI * 2,
       speed: 0.6 + Math.random() * 1.4,
-      green: Math.random() < 0.25,   // 部分线条用绿色点缀，交织时更醒目
+      green: Math.random() < 0.25,   // 日间用绿色点缀
+      hue: NEON[i % NEON.length],    // 夜间霓虹色
     });
   }
   const mouse = { x: -9999, y: -9999 };
@@ -67,6 +71,9 @@ function setupBgLines() {
   function tick(t) {
     ctx.clearRect(0, 0, W, H);
     const time = t * 0.001;
+    const night = isNight();
+    ctx.lineWidth = night ? 1.2 : 1;
+    if (night) { ctx.shadowBlur = 6; } else { ctx.shadowBlur = 0; }
 
     // 粒子缓慢漂移，越界回绕
     for (const p of parts) {
@@ -76,7 +83,6 @@ function setupBgLines() {
     }
 
     // 粒子间连线：距离越近越亮，透明度随时间闪动（交织 + 忽明忽暗）
-    ctx.lineWidth = 1;
     for (let i = 0; i < N; i++) {
       const a = parts[i];
       const twA = 0.5 + 0.5 * Math.sin(time * a.speed + a.phase);
@@ -88,9 +94,16 @@ function setupBgLines() {
         const d = Math.sqrt(d2);
         const twJ = 0.5 + 0.5 * Math.sin(time * (a.speed + b.speed) * 0.5 + (a.phase + b.phase) * 0.5);
         const alpha = (1 - d / MAX) * 0.5 * (0.35 + 0.65 * twA * twJ);
-        ctx.strokeStyle = (a.green || b.green)
-          ? `rgba(15,157,88,${alpha.toFixed(3)})`
-          : `rgba(17,17,17,${alpha.toFixed(3)})`;
+        if (night) {
+          ctx.globalAlpha = Math.min(1, alpha * 1.15);
+          ctx.shadowColor = a.hue;
+          ctx.strokeStyle = a.hue;
+        } else {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = (a.green || b.green)
+            ? `rgba(15,157,88,${alpha.toFixed(3)})`
+            : `rgba(17,17,17,${alpha.toFixed(3)})`;
+        }
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -106,18 +119,28 @@ function setupBgLines() {
         if (d2 > LINK_MAX * LINK_MAX) continue;
         const d = Math.sqrt(d2);
         const alpha = (1 - d / LINK_MAX) * 0.65 * (0.5 + 0.5 * Math.sin(time * p.speed + p.phase));
-        ctx.strokeStyle = `rgba(15,157,88,${alpha.toFixed(3)})`;
+        if (night) {
+          ctx.globalAlpha = Math.min(1, alpha * 1.2);
+          ctx.shadowColor = "#22d3ee";
+          ctx.strokeStyle = "#22d3ee";
+        } else {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = `rgba(15,157,88,${alpha.toFixed(3)})`;
+        }
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(mouse.x, mouse.y);
         ctx.stroke();
       }
-      ctx.fillStyle = "rgba(15,157,88,0.95)";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = night ? "#67e8f9" : "rgba(15,157,88,0.95)";
       ctx.beginPath();
       ctx.arc(mouse.x, mouse.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
@@ -447,6 +470,21 @@ async function init() {
     if (!b) return;
     setMode(b.dataset.mode, b);
   });
+
+  // 夜间模式切换（设置区按钮）
+  const themeBtn = $("#btn-theme");
+  function syncThemeUi() {
+    const night = document.documentElement.classList.contains("night");
+    document.getElementById("theme-icon").setAttribute("href", night ? "#i-sun" : "#i-moon");
+    document.getElementById("theme-label").textContent = night ? "日间模式" : "夜间模式";
+  }
+  themeBtn.onclick = () => {
+    const night = document.documentElement.classList.toggle("night");
+    try { localStorage.setItem("diet_theme", night ? "night" : "day"); } catch (e) { /* ignore */ }
+    syncThemeUi();
+    toast(night ? "🌙 已切换夜间模式" : "☀️ 已切换日间模式");
+  };
+  syncThemeUi();
 
   loadSaved();
   try {
