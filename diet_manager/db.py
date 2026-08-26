@@ -163,6 +163,12 @@ class Store:
                     (date, calories, protein, fat, carb, mass, saved_ts),
                 )
 
+    def get_snapshot(self, date):
+        with self._lock:
+            cur = self._conn.execute("SELECT * FROM day_snapshots WHERE date=?", (date,))
+            row = cur.fetchone()
+            return dict(row) if row else None
+
     def get_latest_snapshot(self):
         with self._lock:
             cur = self._conn.execute(

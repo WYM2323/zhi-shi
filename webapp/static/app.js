@@ -11,7 +11,14 @@ const state = {
   estimate: null,
   file: null,
   estimating: false,
+  date: null,
 };
+
+function localToday() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 async function fetchJSON(url, opts = {}) {
   const res = await fetch(url, opts);
@@ -48,7 +55,7 @@ function setupBgLines() {
   resize();
   window.addEventListener("resize", resize);
 
-  const N = 60;                      // 粒子数量
+  const N = 88;                      // 粒子数量（毛玻璃背景下更密集的网络）
   const MAX = 150;                   // 粒子间最大连线距离
   const LINK_MAX = 110;              // 鼠标最大连线距离
   const parts = [];
@@ -273,6 +280,7 @@ async function genReport() {
       preset: state.preset,
       meal_type: state.mealType,
       actual: state.mode === "单餐" ? state.estimate : null,
+      date: state.date,
       ...custom,
     };
     const j = await fetchJSON("/api/report", {
@@ -338,7 +346,7 @@ function recordMeal() {
   fetchJSON("/api/record", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ meal_type: state.mealType, actual: state.estimate }),
+    body: JSON.stringify({ meal_type: state.mealType, actual: state.estimate, date: state.date }),
   })
     .then((j) => {
       if (j.ok) { toast("✔ " + j.message); loadToday(); }
@@ -350,7 +358,7 @@ function recordMeal() {
 /* ---------- 今日三餐：列表 / 删除 / 清空 / 保存 ---------- */
 async function loadToday() {
   try {
-    const j = await fetchJSON("/api/today");
+    const j = await fetchJSON(`/api/today?date=${encodeURIComponent(state.date)}`);
     const meals = j.meals || [];
     const order = ["早餐", "午餐", "晚餐", "加餐"];
     if (!meals.length) {
@@ -387,9 +395,13 @@ async function loadToday() {
 }
 
 async function clearToday() {
-  if (!confirm("确定清除今日三餐记录吗？")) return;
+  if (!confirm("确定清除所选日期的三餐记录吗？")) return;
   try {
-    const j = await fetchJSON("/api/record/clear", { method: "POST" });
+    const j = await fetchJSON("/api/record/clear", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: state.date }),
+    });
     toast("✔ " + j.message);
     loadToday();
   } catch (e) {
@@ -399,7 +411,11 @@ async function clearToday() {
 
 async function saveSnapshot() {
   try {
-    const j = await fetchJSON("/api/snapshot/save", { method: "POST" });
+    const j = await fetchJSON("/api/snapshot/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: state.date }),
+    });
     if (j.ok) {
       toast("✔ " + j.message);
       renderSaved(j.snapshot);
@@ -422,7 +438,7 @@ function renderSaved(snap) {
 
 async function loadSaved() {
   try {
-    const j = await fetchJSON("/api/snapshot/latest");
+    const j = await fetchJSON(`/api/snapshot/get?date=${encodeURIComponent(state.date)}`);
     renderSaved(j.snapshot);
   } catch (e) { /* 忽略 */ }
 }
@@ -485,6 +501,22 @@ async function init() {
     toast(night ? "🌙 已切换夜间模式" : "☀️ 已切换日间模式");
   };
   syncThemeUi();
+
+  // 日期系统：默认当天，可手动切换查看历史
+  state.date = localToday();
+  const dateInput = $("#date-input");
+  dateInput.value = state.date;
+  const applyDate = (d) => {
+    state.date = d;
+    dateInput.value = d;
+    $("#date-hint").textContent = d === localToday() ? "今天" : "查看历史记录";
+    $("#report").classList.add("hidden");
+    loadToday();
+    loadSaved();
+    toast("已切换到 " + d);
+  };
+  dateInput.onchange = () => applyDate(dateInput.value);
+  $("#btn-today").onclick = () => applyDate(localToday());
 
   loadSaved();
   try {

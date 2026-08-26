@@ -13,14 +13,14 @@
   :root{
     --bg:#ffffff; --line:#111111; --ink:#111111; --sub:#6b7280;
     --green:#0f9d58; --green-d:#0b7a44; --blue:#1a73e8; --red:#ea4335; --amber:#f59e0b;
-    --soft:#f6f6f4; --radius:8px;
-    --card:rgba(255,255,255,.55); --cardline:rgba(17,17,17,.14);
+    --soft:rgba(255,255,255,.38); --radius:8px;
+    --card:rgba(255,255,255,.32); --cardline:rgba(17,17,17,.10);
     --ring:var(--green);
   }
   /* 夜间模式：暗底（比纯黑亮一点）+ 霓虹色，护眼（低饱和、低透明度、柔和发光） */
   html.night{
     --bg:#0e1117; --line:rgba(255,255,255,.10); --ink:#e7e9ee; --sub:#9aa3b0;
-    --soft:#171c26; --card:rgba(18,22,30,.62); --cardline:rgba(255,255,255,.12);
+    --soft:rgba(255,255,255,.06); --card:rgba(18,22,30,.36); --cardline:rgba(255,255,255,.10);
     --ring:#22d3ee;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -31,8 +31,9 @@
   canvas#bg-lines{position:fixed;inset:0;z-index:0;pointer-events:none}
   .topbar{
     position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
-    padding:16px 6vw;background:var(--card);backdrop-filter:blur(6px);
-    border-bottom:1.5px solid var(--cardline);
+    padding:16px 6vw;background:var(--card);
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    border-bottom:1px solid var(--cardline);
   }
   .logo{font-size:20px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:10px}
   .logo .mark{width:22px;height:22px;border:2px solid var(--ink);border-radius:6px;position:relative}
@@ -46,21 +47,29 @@
   .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
   main{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 20px 64px}
   .hero{
-    position:relative;border:1.5px solid var(--cardline);border-radius:var(--radius);
-    padding:30px 26px;margin:18px 0 6px;overflow:hidden;background:var(--card);transition:.3s;
+    position:relative;border:1px solid var(--cardline);border-radius:var(--radius);
+    padding:30px 26px;margin:18px 0 6px;overflow:hidden;background:var(--card);
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    box-shadow:0 8px 28px rgba(17,17,17,.05);transition:.3s;
   }
   .hero h1{font-size:32px;font-weight:900;letter-spacing:.5px}
   .hero p{color:var(--sub);margin-top:10px;font-size:15px;max-width:520px}
-  .hero .deco{position:absolute;right:-30px;top:-60px;width:190px;height:190px;pointer-events:none}
-  .hero .deco .c1{fill:none;stroke:var(--ink);stroke-width:1.2;transition:.4s}
-  .hero .deco .c2{fill:none;stroke:var(--ring);stroke-width:1.2;transition:.4s}
-  .hero .deco line{stroke:var(--line);transition:.4s}
-  html.night .hero .deco .c1{stroke:#22d3ee}
-  html.night .hero .deco .c2{stroke:#f472b6}
-  html.night .hero .deco line{stroke:rgba(255,255,255,.20)}
+  .hero .deco{position:absolute;right:-14px;top:24px;width:200px;height:160px;pointer-events:none}
+  .hero .deco .ax{stroke:var(--ink);stroke-width:1.3}
+  .hero .deco .tick{stroke:var(--ring);stroke-width:1.3}
+  .hero .deco .line{fill:none;stroke:var(--ring);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hero .deco .dot{fill:var(--ring)}
+  .hero .deco .bowl{fill:none;stroke:var(--ink);stroke-width:1.3}
+  html.night .hero .deco .ax{stroke:rgba(255,255,255,.25)}
+  html.night .hero .deco .line{stroke:#22d3ee}
+  html.night .hero .deco .dot{fill:#22d3ee}
+  html.night .hero .deco .tick{stroke:rgba(34,211,238,.6)}
+  html.night .hero .deco .bowl{stroke:rgba(255,255,255,.25)}
   .card{
-    background:var(--card);border:1.5px solid var(--cardline);border-radius:var(--radius);
-    padding:22px 26px;margin-top:16px;position:relative;transition:background .3s,border-color .3s;
+    background:var(--card);border:1px solid var(--cardline);border-radius:var(--radius);
+    padding:22px 26px;margin-top:16px;position:relative;
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    box-shadow:0 8px 28px rgba(17,17,17,.05);transition:background .3s,border-color .3s;
   }
   .step-head{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;margin-bottom:16px}
   .step-no{
@@ -172,6 +181,10 @@
   .guide li::before{content:counter(g);background:transparent;border:1.5px solid var(--ring);color:var(--ring);width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex:none}
   .guide .actions{display:flex;justify-content:flex-end;margin-top:18px}
   .hidden{display:none !important}
+  .date-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .date-input{border:1.5px solid var(--cardline);border-radius:var(--radius);padding:9px 12px;font-size:14px;background:rgba(255,255,255,.5);color:var(--ink)}
+  html.night .date-input{background:rgba(10,14,20,.5)}
+  .date-input:focus{outline:none;border-color:var(--ring)}
   @media (max-width:640px){
     .inline-grid,.est-grid{grid-template-columns:repeat(2,1fr)}
     .hero h1{font-size:24px}
@@ -207,12 +220,27 @@
   <section class="hero">
     <h1>拍照看饮食，超标早知道</h1>
     <p>选择模式与目标 → 上传一餐照片 → 点「开始计算」→ 对比标准，指出偏高项并给出建议。</p>
-    <svg class="deco" viewBox="0 0 190 190">
-      <circle class="c1" cx="95" cy="95" r="60"/>
-      <circle class="c2" cx="95" cy="95" r="38"/>
-      <line x1="95" y1="0" x2="95" y2="190"/>
-      <line x1="0" y1="95" x2="190" y2="95"/>
+    <svg class="deco" viewBox="0 0 200 160">
+      <line class="ax" x1="16" y1="138" x2="192" y2="138"/>
+      <line class="ax" x1="16" y1="20" x2="16" y2="138"/>
+      <line class="tick" x1="52" y1="138" x2="52" y2="130"/>
+      <line class="tick" x1="88" y1="138" x2="88" y2="130"/>
+      <line class="tick" x1="124" y1="138" x2="124" y2="130"/>
+      <line class="tick" x1="160" y1="138" x2="160" y2="130"/>
+      <line class="tick" x1="16" y1="99" x2="24" y2="99"/>
+      <line class="tick" x1="16" y1="60" x2="24" y2="60"/>
+      <polyline class="line" points="30,120 62,98 94,112 122,72 152,80 182,40"/>
+      <circle class="dot" cx="182" cy="40" r="4"/>
     </svg>
+  </section>
+
+  <section class="card">
+    <div class="step-head"><span class="step-no"><svg class="ic"><use href="#i-calendar"/></svg></span> 查看日期</div>
+    <div class="date-row">
+      <input type="date" id="date-input" class="date-input">
+      <button class="sec-btn" id="btn-today" type="button">回到今天</button>
+      <span class="note" id="date-hint"></span>
+    </div>
   </section>
 
   <section class="card">

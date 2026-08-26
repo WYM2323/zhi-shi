@@ -8,12 +8,13 @@
 import argparse
 import datetime
 import os
+import re
 import sys
 import tempfile
 import threading
 
 import uvicorn
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -41,19 +42,36 @@ class ReportReq(BaseModel):
     custom_carb: float = 250
     meal_type: str = "午餐"
     actual: dict | None = None
+    date: str | None = None        # YYYY-MM-DD，缺省当天
 
 
 class RecordReq(BaseModel):
     meal_type: str
     actual: dict
+    date: str | None = None
 
 
 class DeleteReq(BaseModel):
     meal_id: int
 
 
+class ClearReq(BaseModel):
+    date: str | None = None
+
+
+class SnapshotReq(BaseModel):
+    date: str | None = None
+
+
 def _today():
     return datetime.date.today().isoformat()
+
+
+def _parse_date(s):
+    """校验 YYYY-MM-DD；非法或缺失时回退当天。"""
+    if isinstance(s, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return s
+    return _today()
 
 
 def _standard(mode, preset, req, meal_type):
@@ -131,14 +149,15 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
 
     @app.post("/api/report")
     def report(req: ReportReq):
+        d = _parse_date(req.date)
         if req.mode == "单餐":
             if not req.actual or not req.actual.get("calories"):
                 return {"ok": False, "message": "请先估算这一餐。"}
             target = _standard("单餐", req.preset, req, req.meal_type)
             items = advice.compare_metrics(req.actual, target)
-            return {"ok": True, "items": items, "verdict": advice.overall_verdict(items), "note": ""}
+            return {"ok": True, "items": items, "verdict": advice.overall_verdict(items), "note": "", "date": d}
 
-        meals = store.meals_on(_today())
+        meals = store.meals_on(d)
         totals = {k: 0.0 for k in ("calories", "protein", "fat", "carb")}
         present = set()
         for m in meals:
@@ -147,21 +166,22 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
                 for k in totals:
                     totals[k] += float(m.get(k, 0) or 0)
         if not present:
-            return {"ok": False, "message": "今日还没有三餐记录，请先在单餐模式录入并记录。"}
+            return {"ok": False, "message": f"{d} 还没有三餐记录，请先在单餐模式录入并记录。"}
         target = _standard("三餐", req.preset, req, req.meal_type)
         items = advice.compare_metrics(totals, target)
         return {"ok": True, "items": items,
                 "verdict": advice.overall_verdict(items),
-                "note": "已汇总：" + "、".join(sorted(present))}
+                "note": f"{d} 已汇总：" + "、".join(sorted(present)), "date": d}
 
     @app.post("/api/record")
     def record(req: RecordReq):
         if not req.actual or not req.actual.get("calories"):
             return {"ok": False, "message": "请先估算再记录。"}
-        store.add_meal(_today(), req.meal_type, "photo", "AI估算", req.actual["calories"],
+        d = _parse_date(req.date)
+        store.add_meal(d, req.meal_type, "photo", "AI估算", req.actual["calories"],
                        req.actual["protein"], req.actual["fat"], req.actual["carb"],
                        req.actual.get("mass", 0))
-        return {"ok": True, "message": f"已记录到今日{req.meal_type}。"}
+        return {"ok": True, "message": f"已记录到 {d} {req.meal_type}。"}
 
     @app.post("/api/meal/delete")
     def meal_delete(req: DeleteReq):
@@ -169,13 +189,15 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
         return {"ok": True, "message": "已删除该记录"}
 
     @app.post("/api/record/clear")
-    def record_clear():
-        store.clear_meals(_today(), ["早餐", "午餐", "晚餐"])
-        return {"ok": True, "message": "已清除今日三餐记录"}
+    def record_clear(req: ClearReq):
+        d = _parse_date(req.date)
+        store.clear_meals(d, ["早餐", "午餐", "晚餐"])
+        return {"ok": True, "message": f"已清除 {d} 的三餐记录"}
 
     @app.post("/api/snapshot/save")
-    def snapshot_save():
-        meals = store.meals_on(_today())
+    def snapshot_save(req: SnapshotReq):
+        d = _parse_date(req.date)
+        meals = store.meals_on(d)
         keys = ("calories", "protein", "fat", "carb")
         totals = {k: 0.0 for k in keys}
         mass = 0.0
@@ -184,18 +206,20 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
                 for k in keys:
                     totals[k] += float(m.get(k, 0) or 0)
                 mass += float(m.get("mass", 0) or 0)
-        store.save_snapshot(_today(), totals["calories"], totals["protein"],
+        store.save_snapshot(d, totals["calories"], totals["protein"],
                             totals["fat"], totals["carb"], mass)
-        snap = store.get_latest_snapshot()
-        return {"ok": True, "message": "已保存今日三餐记录", "snapshot": snap}
+        snap = store.get_snapshot(d)
+        return {"ok": True, "message": f"已保存 {d} 的三餐记录", "snapshot": snap}
 
-    @app.get("/api/snapshot/latest")
-    def snapshot_latest():
-        return {"ok": True, "snapshot": store.get_latest_snapshot()}
+    @app.get("/api/snapshot/get")
+    def snapshot_get(date: str | None = Query(None)):
+        d = _parse_date(date)
+        return {"ok": True, "snapshot": store.get_snapshot(d)}
 
     @app.get("/api/today")
-    def today():
-        meals = store.meals_on(_today())
+    def today(date: str | None = Query(None)):
+        d = _parse_date(date)
+        meals = store.meals_on(d)
         keys = ("calories", "protein", "fat", "carb")
         totals = {k: 0.0 for k in keys}
         by_meal = {}
@@ -205,7 +229,7 @@ def create_app(db_path=None, ckpt=None, depth_ckpt=None, device=None):
                 v = float(m.get(k, 0) or 0)
                 t[k] += v
                 totals[k] += v
-        return {"ok": True, "date": _today(), "meals": meals,
+        return {"ok": True, "date": d, "meals": meals,
                 "totals": totals, "by_meal": by_meal}
 
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
