@@ -97,20 +97,43 @@ def main():
     from webapp.server import app
 
     port = args.port or free_port()
+    lan_mode = args.host in ("0.0.0.0", "::")
     url = f"http://{args.host}:{port}"
     print("=" * 46)
     print("  饮食健康管理 · 智食")
-    print(f"  打开: {url}   （按 Ctrl+C 停止）")
+    if lan_mode:
+        # 局域网模式：给手机打印真实访问地址，本地仍开 127.0.0.1 的浏览器
+        local_url = f"http://127.0.0.1:{port}"
+        print(f"  本机打开: {local_url}")
+        print(f"  手机访问: http://{_lan_ip()}:{port}")
+        print("  （请确保手机与本机连接同一 Wi-Fi；防火墙需允许）")
+        open_url = local_url
+    else:
+        print(f"  打开: {url}   （按 Ctrl+C 停止）")
+        open_url = url
     print("=" * 46)
 
     if not args.no_browser:
-        threading.Thread(target=_open_browser_when_ready, args=(url, args.host, port),
+        threading.Thread(target=_open_browser_when_ready,
+                         args=(open_url, "127.0.0.1", port),
                          daemon=True).start()
 
     try:
         uvicorn.run(app, host=args.host, port=port, log_level="warning")
     except KeyboardInterrupt:
         print("\n已停止。")
+
+
+def _lan_ip():
+    """尽力获取本机局域网 IP（UDP 探测，不实际发包）。"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 
 def _open_browser_when_ready(url, host, port):

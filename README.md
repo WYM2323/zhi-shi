@@ -63,6 +63,7 @@ vendor/weights/depth_anything/depth_anything_v2_vitl.pth
 - 版本变更：`CHANGELOG.md`
 - 学习讲义：`reports/OmniFood8K学习讲义.md`
 - 设计文档：`docs/superpowers/specs/`
+- **手机版使用与 APK 打包**：`docs/mobile-guide.md`（Fusion App 封装、局域网模式）
 
 ## 说明
 

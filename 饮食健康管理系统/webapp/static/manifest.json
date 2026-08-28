@@ -1,0 +1,13 @@
+{
+  "name": "智食 · 饮食健康管理",
+  "short_name": "智食",
+  "description": "拍照估算营养 · 每日饮食管理",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e1117",
+  "theme_color": "#0f9d58",
+  "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

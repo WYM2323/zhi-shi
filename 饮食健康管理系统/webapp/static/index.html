@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>饮食健康管理</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="theme-color" content="#0f9d58">
 <script>
   /* 主题恢复：先于首帧渲染，避免夜间模式闪白 */
   (function(){ try{ if(localStorage.getItem("diet_theme")==="night") document.documentElement.classList.add("night"); }catch(e){} })();
@@ -222,6 +226,9 @@
   @media (max-width:640px){
     .inline-grid,.est-grid{grid-template-columns:repeat(2,1fr)}
     .hero h1{font-size:24px}
+    .chip{padding:11px 20px;font-size:15px}
+    .seg-btn{padding:11px 18px;font-size:15px}
+    .primary,.sec-btn{padding:13px 26px;font-size:15px}
   }
 </style>
 </head>
@@ -369,6 +376,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>

@@ -224,6 +224,23 @@ function handleFile(file) {
   toast("已选择照片，点「开始计算」");
 }
 
+async function compressImage(file) {
+  /* 上传前压缩：最长边 1280、JPEG 0.85（手机拍照 3MB+ → 约几百 KB，更快更省流量） */
+  try {
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const maxW = 1280;
+    const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+    if (blob) return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  } catch (e) { /* 压缩失败则用原图 */ }
+  return file;
+}
+
 async function estimatePhoto() {
   if (!state.file || state.estimating) return;
   state.estimating = true;
@@ -233,7 +250,7 @@ async function estimatePhoto() {
   btn.textContent = "计算中…（首次需加载模型，约 1-2 分钟）";
   try {
     const fd = new FormData();
-    fd.append("file", state.file);
+    fd.append("file", await compressImage(state.file));
     const j = await fetchJSON("/api/estimate", { method: "POST", body: fd });
     state.estimate = j.result;
     state.model_result = j.model_result || j.result;
