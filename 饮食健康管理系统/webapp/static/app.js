@@ -197,11 +197,7 @@ function updateReportReady() {
 function setupUpload() {
   const dz = $("#dropzone");
   const input = $("#file-input");
-  const inputCam = $("#file-input-cam");
-  // 点击整个区域 → 相册/文件选择；拍照按钮 → 直接调相机
   dz.onclick = () => input.click();
-  $("#btn-take").onclick = (e) => { e.stopPropagation(); inputCam.click(); };
-  $("#btn-pick").onclick = (e) => { e.stopPropagation(); input.click(); };
   ["dragenter", "dragover"].forEach((ev) =>
     dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((ev) =>
@@ -211,9 +207,6 @@ function setupUpload() {
   });
   input.onchange = () => {
     if (input.files.length) handleFile(input.files[0]);
-  };
-  inputCam.onchange = () => {
-    if (inputCam.files.length) handleFile(inputCam.files[0]);
   };
 }
 
