@@ -13,7 +13,7 @@
   权限与 Android 明文流量配置；壳页面自动显示“正在连接/连接失败”状态，白屏体验优化）。
 - **打包指南**：`docs/hbuilderx-guide.md`（第 0~4 步 + 常见问题：证书、权限、http 明文、
   校园网 IP 变动）。
-- 说明：Fusion App 方案因 WebView 内核过老（相机/相册不可用）放弃；改走 HBuilderX 5+ App。
+- 说明：移动端打包采用 **HBuilderX 5+ App**（WebView 兼容性与权限控制更佳）。
 
 ---
 
@@ -24,7 +24,8 @@
 - **局域网模式**：新增 `启动应用-局域网.bat`（`--host 0.0.0.0`），启动后自动打印
   “手机访问: http://192.168.x.x:端口”（自动探测本机局域网 IP），手机与电脑同一 Wi-Fi 即可访问。
   （架构：手机 App = WebView 壳，AI 估算在电脑服务器运行。）
-- **Fusion App 打包指南**：`docs/mobile-guide.md`（含 HBuilderX 备选、防火墙提醒、已知限制）。
+- **APK 打包指南（HBuilderX）**：`docs/hbuilderx-guide.md`；手机版使用见 `docs/mobile-guide.md`
+  （局域网模式、PWA、已知限制）。
 - **移动端体验**：上传图片自动压缩（最长边 1280 / JPEG 0.85，手机照片 3MB+ → 约几百 KB）；
   小屏触摸适配（按钮/选项加大）；**PWA 支持**（manifest + 图标 + 主题色，
   “添加到主屏幕”可当 App 用）。
