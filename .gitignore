@@ -12,3 +12,8 @@ logs/
 
 # 深度图批量实验输出（大文件，不入库）
 experiments/outputs/depth_variants/
+
+# 本地杂项（不上传 GitHub）
+pdfwork/
+饮食健康管理系统.zip
+reports/.tool-test.txt
