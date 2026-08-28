@@ -97,6 +97,18 @@ def main():
     from webapp.server import app
 
     port = args.port or free_port()
+    # 端口预检：若已被占用（通常是有实例已在运行），给出友好提示而不是 10048 报错
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.bind((args.host, port))
+    except OSError:
+        print(f"[提示] 端口 {port} 已被占用 —— 应用可能已经在运行。")
+        print("       请直接使用已有窗口 / 浏览器访问；本窗口可以关闭。")
+        input("按回车退出…")
+        return
+    finally:
+        probe.close()
+
     lan_mode = args.host in ("0.0.0.0", "::")
     url = f"http://{args.host}:{port}"
     print("=" * 46)
