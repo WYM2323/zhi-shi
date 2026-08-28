@@ -197,7 +197,12 @@ function updateReportReady() {
 function setupUpload() {
   const dz = $("#dropzone");
   const input = $("#file-input");
+  const inputCam = $("#file-input-cam");
   dz.onclick = () => input.click();
+  const take = $("#btn-take");
+  if (take) {
+    take.onclick = (e) => { e.stopPropagation(); inputCam.click(); };
+  }
   ["dragenter", "dragover"].forEach((ev) =>
     dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((ev) =>
@@ -208,6 +213,11 @@ function setupUpload() {
   input.onchange = () => {
     if (input.files.length) handleFile(input.files[0]);
   };
+  if (inputCam) {
+    inputCam.onchange = () => {
+      if (inputCam.files.length) handleFile(inputCam.files[0]);
+    };
+  }
 }
 
 function handleFile(file) {

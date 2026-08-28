@@ -157,6 +157,8 @@
   .dropzone.drag,.dropzone:hover{background:var(--soft);border-color:var(--ring)}
   .dropzone .big{font-size:30px;color:var(--ink)}
   .dropzone .big .ic{width:34px;height:34px}
+  /* 文件输入不可见但保持可点击（WebView 兼容；不能 display:none） */
+  #file-input,#file-input-cam{display:block !important;position:absolute !important;left:-9999px !important;top:-9999px !important;width:1px;height:1px;opacity:0;pointer-events:none}
   #preview-row{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
   #img-preview{max-width:220px;max-height:160px;border-radius:var(--radius);border:1.5px solid var(--cardline)}
   .primary{
@@ -319,8 +321,13 @@
       <div class="big"><svg class="ic"><use href="#i-camera"/></svg></div>
       <div style="margin-top:6px">点击选择照片，或拖拽到此处</div>
       <div style="font-size:12px;margin-top:4px">支持 jpg / png</div>
+      <div style="margin-top:10px">
+        <button class="sec-btn" id="btn-take" type="button"><svg class="ic"><use href="#i-camera"/></svg>拍一张</button>
+      </div>
     </div>
+    <!-- 相册/文件（整块点击）；拍照用带 capture 的专用入口（WebView 下直接调相机） -->
     <input type="file" id="file-input" accept="image/*" class="hidden">
+    <input type="file" id="file-input-cam" accept="image/*" capture="environment" class="hidden">
     <div id="preview-row" class="hidden">
       <img id="img-preview" alt="预览">
       <div>
@@ -384,6 +391,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=10"></script>
 </body>
 </html>
