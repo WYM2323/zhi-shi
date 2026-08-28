@@ -196,6 +196,7 @@
   .note{margin-top:10px;font-size:12px;color:var(--sub)}
   .note.warn{color:var(--amber)}
   .today-table{margin-top:10px;font-size:13px}
+  .today-table th,.today-table td{white-space:nowrap;padding-right:8px}
   .mini-btn{
     display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--cardline);background:transparent;color:var(--ink);
     border-radius:5px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;transition:.2s;
@@ -237,6 +238,12 @@
     .logo{font-size:16px;gap:7px}
     .logo .mark{width:18px;height:18px}
     .ghost-btn{padding:7px 11px;font-size:12px;gap:5px}
+    /* 小屏：三餐表格瘦身——隐藏“食物”列、删除按钮只留图标、字号收紧 */
+    .today-table{font-size:12px}
+    .today-table th,.today-table td{padding:8px 3px}
+    .today-table th:nth-child(2),.today-table td:nth-child(2){display:none}
+    .mini-btn{width:34px;justify-content:center;padding:0}
+    .mini-btn .del-txt{display:none}
   }
 </style>
 </head>
@@ -384,6 +391,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=11"></script>
 </body>
 </html>

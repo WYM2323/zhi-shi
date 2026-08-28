@@ -424,13 +424,13 @@ async function loadToday() {
       $("#today-body").innerHTML = '<p class="note">今天还没有记录 —— 切换到「单餐」模式，计算并“记录到今日”即可。</p>';
       return;
     }
-    let html = '<table class="today-table"><thead><tr><th>餐次</th><th>食物</th><th>热量</th><th>蛋白质</th><th>脂肪</th><th>碳水</th><th></th></tr></thead><tbody>';
+    let html = '<table class="today-table"><thead><tr><th>餐次</th><th>食物</th><th>热量</th><th>蛋白</th><th>脂肪</th><th>碳水</th><th></th></tr></thead><tbody>';
     meals.forEach((m) => {
       html += `<tr>
         <td><b>${m.meal_type}</b></td><td>${m.food_name}</td>
         <td>${m.calories.toFixed(0)} kcal</td><td>${m.protein.toFixed(1)}g</td>
         <td>${m.fat.toFixed(1)}g</td><td>${m.carb.toFixed(1)}g</td>
-        <td><button class="mini-btn" type="button" data-del="${m.id}"><svg class="ic"><use href="#i-trash"/></svg>删除</button></td>
+        <td><button class="mini-btn" type="button" data-del="${m.id}"><svg class="ic"><use href="#i-trash"/></svg><span class="del-txt">删除</span></button></td>
       </tr>`;
     });
     html += "</tbody></table>";
