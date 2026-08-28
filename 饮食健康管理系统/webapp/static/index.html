@@ -56,13 +56,14 @@
     background:linear-gradient(135deg, rgba(150,170,210,.06) 0%, rgba(12,16,24,.22) 100%);
     border-bottom-color:rgba(255,255,255,.14);
   }
-  .logo{font-size:20px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:10px}
+  .logo{font-size:20px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:10px;white-space:nowrap}
   .logo .mark{width:22px;height:22px;border:2px solid var(--ink);border-radius:6px;position:relative}
   .logo .mark::after{content:"";position:absolute;left:4px;top:4px;right:4px;bottom:4px;background:var(--ring);border-radius:2px;transition:.3s}
-  .header-actions{display:flex;align-items:center;gap:10px}
+  .header-actions{display:flex;align-items:center;gap:10px;flex:none}
   .ghost-btn{
     display:flex;align-items:center;gap:7px;border:1.5px solid var(--cardline);background:transparent;
     color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;
+    white-space:nowrap;
   }
   .ghost-btn:hover{background:var(--ink);color:var(--bg)}
   .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
@@ -225,10 +226,17 @@
   .date-input:focus{outline:none;border-color:var(--ring)}
   @media (max-width:640px){
     .inline-grid,.est-grid{grid-template-columns:repeat(2,1fr)}
-    .hero h1{font-size:24px}
+    .hero h1{font-size:22px}
     .chip{padding:11px 20px;font-size:15px}
     .seg-btn{padding:11px 18px;font-size:15px}
     .primary,.sec-btn{padding:13px 26px;font-size:15px}
+    /* 小屏：隐藏装饰趋势图，避免与标题/文字重叠 */
+    .hero .deco{display:none}
+    .hero{padding:22px 18px}
+    .topbar{padding:12px 4vw}
+    .logo{font-size:16px;gap:7px}
+    .logo .mark{width:18px;height:18px}
+    .ghost-btn{padding:7px 11px;font-size:12px;gap:5px}
   }
 </style>
 </head>
