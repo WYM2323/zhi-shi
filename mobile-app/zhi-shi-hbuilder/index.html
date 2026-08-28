@@ -14,19 +14,16 @@
 </head>
 <body>
   <div class="box">
-    <div class="logo">🥗 智食</div>
+    <div class="logo">智食</div>
     <div id="t">正在连接服务器…</div>
   </div>
   <script>
-    /* ⚠️ 电脑 IP 变了就改这里（重新双击 启动应用-局域网.bat 查看最新的“手机访问”地址） */
     var SERVER = "http://10.81.119.212:8000";
-
     document.addEventListener("plusready", function () {
       try {
         var w = plus.webview.create(SERVER, "app", { top: "0px", bottom: "0px", zindex: 0 });
         w.addEventListener("error", function () {
-          document.getElementById("t").innerHTML =
-            "连接服务器失败<br>请确认：<br>① 电脑已启动「启动应用-局域网.bat」<br>② 手机与电脑同一 Wi-Fi<br>③ 电脑防火墙已允许";
+          document.getElementById("t").innerHTML = "连接服务器失败，请确认电脑已启动应用、同一Wi-Fi、防火墙已放行";
         });
         plus.webview.currentWebview().append(w);
       } catch (e) {

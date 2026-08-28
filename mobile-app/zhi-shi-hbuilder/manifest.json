@@ -4,28 +4,12 @@
   "description": "饮食健康管理（拍照估算营养）",
   "versionName": "1.0.0",
   "versionCode": "100",
-  "transformPx": false,
-  "app-plus": {
-    "usingComponents": true,
-    "nvueStyleCompiler": "uni-app",
-    "compilerVersion": 3,
-    "compatible": {
-      "ignoreVersion": true
-    },
+  "launch_path": "index.html",
+  "plus": {
     "permissions": {
-      "Camera": {
-        "description": "拍摄食物照片"
-      },
-      "Gallery": {
-        "description": "选择相册中的照片"
-      },
-      "Storage": {
-        "description": "选择相册中的照片"
-      }
-    },
-    "modules": {
-      "Camera": {},
-      "Gallery": {}
+      "Camera": { "description": "拍摄食物照片" },
+      "Gallery": { "description": "选择相册照片" },
+      "Storage": { "description": "选择相册照片" }
     },
     "distribute": {
       "android": {
@@ -42,11 +26,7 @@
         "abiFilters": ["armeabi-v7a", "arm64-v8a"],
         "usesCleartextTraffic": true
       },
-      "ios": {},
-      "sdkConfigs": {
-        "camera": {},
-        "gallery": {}
-      }
+      "ios": {}
     }
   }
 }
