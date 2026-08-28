@@ -157,6 +157,8 @@
   .dropzone.drag,.dropzone:hover{background:var(--soft);border-color:var(--ring)}
   .dropzone .big{font-size:30px;color:var(--ink)}
   .dropzone .big .ic{width:34px;height:34px}
+  /* 文件输入不可见但保持可点击（WebView/Fusion App 兼容） */
+  #file-input,#file-input-cam{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
   #preview-row{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
   #img-preview{max-width:220px;max-height:160px;border-radius:var(--radius);border:1.5px solid var(--cardline)}
   .primary{
@@ -246,6 +248,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="M21 16l-5-5-6 6-3.5-3.5L3 17"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="1"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="4" y1="10" x2="20" y2="10"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 14h10l1-14"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></symbol>
@@ -319,8 +322,15 @@
       <div class="big"><svg class="ic"><use href="#i-camera"/></svg></div>
       <div style="margin-top:6px">点击选择照片，或拖拽到此处</div>
       <div style="font-size:12px;margin-top:4px">支持 jpg / png</div>
+      <div style="margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="sec-btn" id="btn-take" type="button"><svg class="ic"><use href="#i-camera"/></svg>拍照</button>
+        <button class="sec-btn" id="btn-pick" type="button"><svg class="ic"><use href="#i-image"/></svg>从相册选择</button>
+      </div>
     </div>
-    <input type="file" id="file-input" accept="image/*" class="hidden">
+    <!-- 文件输入：不用 display:none（老旧 WebView 对隐藏 input+程序点击不响应），
+         改为“不可见但可点击”的形式以兼容 WebView/Fusion App -->
+    <input type="file" id="file-input" accept="image/*" tabindex="-1" aria-hidden="true">
+    <input type="file" id="file-input-cam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
     <div id="preview-row" class="hidden">
       <img id="img-preview" alt="预览">
       <div>
@@ -384,6 +394,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=9"></script>
 </body>
 </html>
