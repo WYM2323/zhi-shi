@@ -5,6 +5,18 @@
 
 ---
 
+## [1.1.1] - 2026-08-28
+
+### 新增（HBuilderX 打包）
+
+- **HBuilderX 打包模板**：`mobile-app/zhi-shi-hbuilder/`（manifest 已预置相机/相册/存储
+  权限与 Android 明文流量配置；壳页面自动显示“正在连接/连接失败”状态，白屏体验优化）。
+- **打包指南**：`docs/hbuilderx-guide.md`（第 0~4 步 + 常见问题：证书、权限、http 明文、
+  校园网 IP 变动）。
+- 说明：Fusion App 方案因 WebView 内核过老（相机/相册不可用）放弃；改走 HBuilderX 5+ App。
+
+---
+
 ## [1.1.0] - 2026-08-26
 
 ### 新增（手机版）

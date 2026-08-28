@@ -1,0 +1,52 @@
+{
+  "name": "智食",
+  "appid": "",
+  "description": "饮食健康管理（拍照估算营养）",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "app-plus": {
+    "usingComponents": true,
+    "nvueStyleCompiler": "uni-app",
+    "compilerVersion": 3,
+    "compatible": {
+      "ignoreVersion": true
+    },
+    "permissions": {
+      "Camera": {
+        "description": "拍摄食物照片"
+      },
+      "Gallery": {
+        "description": "选择相册中的照片"
+      },
+      "Storage": {
+        "description": "选择相册中的照片"
+      }
+    },
+    "modules": {
+      "Camera": {},
+      "Gallery": {}
+    },
+    "distribute": {
+      "android": {
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+          "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>",
+          "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>",
+          "<uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\"/>",
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>"
+        ],
+        "minSdkVersion": 23,
+        "targetSdkVersion": 30,
+        "abiFilters": ["armeabi-v7a", "arm64-v8a"],
+        "usesCleartextTraffic": true
+      },
+      "ios": {},
+      "sdkConfigs": {
+        "camera": {},
+        "gallery": {}
+      }
+    }
+  }
+}
